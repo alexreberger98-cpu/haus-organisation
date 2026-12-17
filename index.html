@@ -140,10 +140,31 @@ details.hist summary { cursor: pointer; min-height: 32px; display: flex; align-i
 .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 6px 0 4px; }
 .bar div { height: 100%; background: var(--accent); }
 
+/* ===== 5b. Kalender (Monatsansicht) ===== */
+.calhead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.calhead h2 { flex: 1; margin: 0; text-align: center; font-size: 22px; }
+.calhead button { min-width: 48px; padding: 0 12px; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.calgrid .wd { text-align: center; font-size: 13px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.calgrid .d { min-height: 54px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  color: var(--text); font-weight: 500; font-size: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.calgrid .d.empty { visibility: hidden; border: 0; }
+.calgrid .d.today { border-color: var(--accent); border-width: 2px; font-weight: 700; }
+.calgrid .d.sel { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; min-height: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.red { background: var(--red); } .dot.yellow { background: var(--yellow); } .dot.green { background: var(--green); }
+.dot.plan { background: none; border: 2px solid var(--muted); width: 8px; height: 8px; }
+.dot.clean { border-radius: 2px; background: var(--accent); }
+.sel .dot.clean { background: var(--accent-text); } .sel .dot { box-shadow: 0 0 0 1px var(--accent-text); }
+.legend { color: var(--muted); font-size: 13px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.legend .dot { display: inline-block; margin-right: 5px; vertical-align: middle; }
+.task.plan .tile { opacity: .75; }
+
 /* ===== 6. Untere Navigation (wie eine App-Tab-Leiste) ===== */
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card);
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-nav button { flex: 1; border: 0; border-radius: 0; background: none; min-height: 62px; color: var(--muted); font-size: 13px; font-weight: 600; }
+nav button { flex: 1; min-width: 0; padding: 0 2px; border: 0; border-radius: 0; background: none; min-height: 62px; color: var(--muted); font-size: 12px; font-weight: 600; }
 nav button svg { display: block; margin: 0 auto 3px; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 nav button.active { color: var(--accent); }
 
@@ -174,6 +195,7 @@ nav button.active { color: var(--accent); }
 <nav>
   <button data-tab="tasks"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M10 19.5v-5h4v5"/></svg>Hausaufgaben</button>
   <button data-tab="clean"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8.5 15l2.2 2.2 4.3-4.4"/></svg>Putzplan</button>
+  <button data-tab="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><circle cx="9" cy="14.5" r=".8" fill="currentColor"/><circle cx="12" cy="14.5" r=".8" fill="currentColor"/><circle cx="15" cy="14.5" r=".8" fill="currentColor"/></svg>Kalender</button>
   <button data-tab="backup"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>Sicherung</button>
 </nav>
 
@@ -469,6 +491,8 @@ function cleaningOpenToday() {
 var tab = "tasks";
 var searchText = "";    // Suchfeld Hausaufgaben
 var catFilter = "";     // Kategorie-Filter
+var calMonth = null;    // Kalender: erster Tag des angezeigten Monats
+var calSel = "";        // Kalender: gewählter Tag (JJJJ-MM-TT)
 var weekOffset = 0;     // Putzplan: 0 = laufende Woche, -1 = letzte, +1 = nächste ...
 var view = document.getElementById("view");
 var bannerEl = document.getElementById("banner");
@@ -487,6 +511,7 @@ function render() {
   renderBanner();
   if (tab === "tasks") renderTasks();
   else if (tab === "clean") renderClean();
+  else if (tab === "cal") renderCal();
   else renderBackup();
 }
 
@@ -623,6 +648,116 @@ function renderClean() {
   });
   h += "</div>";
   h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-clean">Typische Putz-Aufgaben hinzufügen</button>';
+  view.innerHTML = h;
+}
+
+/* ---- Kalender-Ansicht (Monat) ----
+   Hausaufgaben: nächster Fälligkeitstermin (echt) und die danach folgenden
+   Wiederholungen (voraussichtlich, wenn immer pünktlich erledigt wird).
+   Putzplan: nach Rhythmus und Wochentag. */
+function stepDate(t, d) {
+  switch (t.interval) {
+    case "monthly": return addMonths(d, 1);
+    case "quarterly": return addMonths(d, 3);
+    case "halfyearly": return addMonths(d, 6);
+    case "yearly": return addMonths(d, 12);
+    case "custom": return addDays(d, t.days);
+    default: return null;
+  }
+}
+// Termine einer Aufgabe zwischen zwei Tagen: [{date, real}]
+function taskDates(t, from, to) {
+  var d = nextDue(t), out = [], real = true, n = 0;
+  while (d && d <= to && n++ < 400) {
+    if (d >= from) out.push({ date: d, real: real });
+    else if (real) out.push({ date: d, real: true, late: true });   // überfällig: am alten Termin zeigen
+    d = stepDate(t, d); real = false;
+  }
+  return out;
+}
+// Alles, was an einem Tag ansteht: { tasks: [{t, st, real}], clean: [{c, key, current}] }
+function dayItems(date) {
+  var iso = toISO(date), res = { tasks: [], clean: [] };
+  state.tasks.forEach(function (t) {
+    taskDates(t, date, date).forEach(function (o) {
+      if (toISO(o.date) === iso) res.tasks.push({ t: t, st: taskStatus(t), real: o.real });
+    });
+  });
+  var monday = mondayOf(date), i = (date.getDay() + 6) % 7;
+  var cur = toISO(monday) === toISO(mondayOf(todayDate()));
+  state.cleaning.forEach(function (c) {
+    if (cleaningDueOn(c, monday, i)) res.clean.push({ c: c, key: c.id + "_" + i, current: cur });
+  });
+  return res;
+}
+function renderCal() {
+  resetWeekIfNeeded();
+  var today = todayDate();
+  if (!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  if (!calSel) calSel = toISO(today);
+  var first = calMonth, last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  var MN = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  // Überfällige Aufgaben liegen vor dem Monat; sie erscheinen nur, wenn ihr Termin im Monat liegt
+  var marks = {};   // iso -> {tasks: [farben], clean: n}
+  function mark(iso) { return marks[iso] || (marks[iso] = { tasks: [], clean: 0 }); }
+  state.tasks.forEach(function (t) {
+    taskDates(t, first, last).forEach(function (o) {
+      if (o.date < first || o.date > last) return;
+      mark(toISO(o.date)).tasks.push(o.real ? taskStatus(t).color : "plan");
+    });
+  });
+  for (var day = 1; day <= last.getDate(); day++) {
+    var dt = new Date(first.getFullYear(), first.getMonth(), day);
+    var it = state.cleaning.filter(function (c) { return cleaningDueOn(c, mondayOf(dt), (dt.getDay() + 6) % 7); }).length;
+    if (it) mark(toISO(dt)).clean = it;
+  }
+  var h = "<h1>Kalender</h1>";
+  h += '<div class="calhead"><button data-act="cal-prev" aria-label="Voriger Monat">‹</button>' +
+    "<h2>" + MN[first.getMonth()] + " " + first.getFullYear() + '</h2><button data-act="cal-next" aria-label="Nächster Monat">›</button></div>';
+  h += '<div class="calgrid">' + ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(function (w) { return '<div class="wd">' + w + "</div>"; }).join("");
+  for (var k = 0; k < (first.getDay() + 6) % 7; k++) h += '<div class="d empty"></div>';
+  for (day = 1; day <= last.getDate(); day++) {
+    var d2 = new Date(first.getFullYear(), first.getMonth(), day), iso = toISO(d2), m = marks[iso];
+    var dots = "";
+    if (m) {
+      m.tasks.slice(0, 3).forEach(function (c) { dots += '<span class="dot ' + c + '"></span>'; });
+      if (m.tasks.length > 3) dots += '<span class="dot plan"></span>';
+      if (m.clean) dots += '<span class="dot clean"></span>';
+    }
+    h += '<button class="d' + (iso === toISO(today) ? " today" : "") + (iso === calSel ? " sel" : "") +
+      '" data-act="cal-day" data-date="' + iso + '" aria-label="' + fmtDE(d2) + '"><span>' + day + '</span><span class="dots">' + dots + "</span></button>";
+  }
+  h += "</div>";
+  h += '<div class="legend"><span><span class="dot red"></span>überfällig</span><span><span class="dot yellow"></span>bald fällig</span>' +
+    '<span><span class="dot green"></span>fällig</span><span><span class="dot plan"></span>voraussichtlich</span><span><span class="dot clean"></span>Putzplan</span></div>';
+  h += '<div class="row"><button class="grow" data-act="cal-today">Heute</button></div>';
+  // Details zum gewählten Tag
+  var sd = fromISO(calSel), items = dayItems(sd);
+  h += "<h2>" + WEEKDAYS[(sd.getDay() + 6) % 7] + ", " + fmtDE(sd) + "</h2>";
+  if (!items.tasks.length && !items.clean.length) h += '<div class="empty">An diesem Tag steht nichts an.</div>';
+  if (items.tasks.length) {
+    h += '<div class="group">';
+    items.tasks.forEach(function (x) {
+      var st = x.st;
+      if (x.real) h += taskCard(x.t, st);
+      else {
+        // Voraussichtlicher Termin: nur Hinweis, Erledigt gibt es erst zum echten Termin
+        h += '<div class="task plan"><div class="tile green" aria-hidden="true"><i>' + MONTHS[sd.getMonth()] + "</i><b>" + sd.getDate() +
+          '</b></div><div class="body"><div class="title">' + esc(x.t.name) + '</div><div class="meta">Voraussichtlich · ' +
+          esc(intervalText(x.t)) + "</div></div></div>";
+      }
+    });
+    h += "</div>";
+  }
+  if (items.clean.length) {
+    h += "<h2>Putzplan</h2>";
+    items.clean.forEach(function (x) {
+      var ok = x.current && state.checks.done[x.key] === true;
+      h += '<label class="check' + (ok ? " done" : "") + (x.current ? "" : " locked") + '"><input type="checkbox" data-act="tick" data-key="' +
+        x.key + '"' + (ok ? " checked" : "") + (x.current ? "" : " disabled") + "><span>" + esc(x.c.name) + "</span></label>";
+    });
+    if (!items.clean[0].current) h += '<div class="hint">Abhaken geht nur in der laufenden Woche.</div>';
+  }
   view.innerHTML = h;
 }
 
@@ -901,6 +1036,10 @@ document.addEventListener("click", function (e) {
   }
   else if (act === "week-prev") { weekOffset--; render(); }
   else if (act === "week-next") { weekOffset++; render(); }
+  else if (act === "cal-prev") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); render(); }
+  else if (act === "cal-next") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); render(); }
+  else if (act === "cal-today") { calMonth = null; calSel = ""; render(); }
+  else if (act === "cal-day") { calSel = el.dataset.date; render(); }
   else if (act === "week-now") { weekOffset = 0; render(); }
   else if (act === "goto-tasks") { tab = "tasks"; render(); window.scrollTo(0, 0); }
   else if (act === "goto-clean") { tab = "clean"; render(); window.scrollTo(0, 0); }
