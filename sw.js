@@ -5,7 +5,7 @@
    Die eigenen Daten (localStorage) sind davon unberührt.
 
    Wichtig: Wenn du die App änderst, erhöhe die Zahl bei CACHE (z. B. haus-v2). */
-const CACHE = "haus-v2";
+const CACHE = "haus-v3";
 const DATEIEN = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 // Installieren: alle Dateien in den Cache legen
