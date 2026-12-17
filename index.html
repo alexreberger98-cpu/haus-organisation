@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Haus-Organisation</title>
+<!-- Meta-Tags: sorgen dafür, dass die Seite auf dem iPhone wie eine App wirkt -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Haus">
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
+<style>
+/* ===== 1. Farben & Grundlagen (hell + dunkel über Variablen) ===== */
+:root {
+  --bg: #f2f4f7;
+  --card: #ffffff;
+  --text: #1b1f24;
+  --muted: #667085;
+  --line: #e1e5ea;
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --red: #d92d20;   --red-bg: #fdecea;
+  --yellow: #b54708; --yellow-bg: #fff4d6;
+  --green: #067647; --green-bg: #e3f6ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --card: #1c2128;
+    --text: #e8ebef;
+    --muted: #9aa4b2;
+    --line: #2d343d;
+    --accent: #5b8def;
+    --accent-text: #0b1220;
+    --red: #ff7b72;   --red-bg: #3a1d1d;
+    --yellow: #f2c14e; --yellow-bg: #3a2f14;
+    --green: #56d39b; --green-bg: #14301f;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px; line-height: 1.35; }
+/* Platz für Notch oben und Home-Balken unten */
+body { padding: env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom)) 0; }
+main { max-width: 640px; margin: 0 auto; padding: 12px 14px; }
+h1 { font-size: 26px; margin: 8px 0 14px; }
+h2 { font-size: 15px; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+
+/* ===== 2. Bausteine: Karten, Buttons, Formulare ===== */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px; margin-bottom: 10px; border-left-width: 6px; }
+.card.red { border-left-color: var(--red); }
+.card.yellow { border-left-color: var(--yellow); }
+.card.green { border-left-color: var(--green); }
+.card .title { font-weight: 600; font-size: 18px; }
+.card .meta { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.card .note { margin-top: 6px; font-size: 15px; white-space: pre-wrap; }
+.badge { display: inline-block; font-size: 14px; font-weight: 600; padding: 2px 10px; border-radius: 99px; margin-top: 6px; }
+.badge.red { color: var(--red); background: var(--red-bg); }
+.badge.yellow { color: var(--yellow); background: var(--yellow-bg); }
+.badge.green { color: var(--green); background: var(--green-bg); }
+.row { display: flex; gap: 10px; margin-top: 12px; }
+button, .btn { font: inherit; font-weight: 600; min-height: 48px; padding: 0 18px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+button.danger { color: var(--red); }
+button.grow { flex: 1; }
+.big-add { width: 100%; margin-bottom: 6px; }
+label { display: block; font-weight: 600; font-size: 15px; margin: 14px 0 6px; }
+input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 16px; /* 16px verhindert Zoom auf iOS */
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
+textarea { min-height: 80px; }
+.empty { color: var(--muted); text-align: center; padding: 24px 0; }
+.error { color: var(--red); font-size: 15px; margin-top: 10px; min-height: 1em; }
+
+/* ===== 3. Putzplan: Tage mit Häkchen ===== */
+.day { margin-top: 16px; }
+.day h3 { margin: 0 0 6px; font-size: 16px; }
+.day.today h3 { color: var(--accent); }
+.check { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 6px; }
+.check input { width: 26px; height: 26px; flex: none; accent-color: var(--accent); }
+.check.done span { text-decoration: line-through; color: var(--muted); }
+.check span { flex: 1; }
+.progress { color: var(--muted); font-size: 15px; margin-bottom: 4px; }
+
+/* ===== 4. Untere Navigation (wie eine App-Tab-Leiste) ===== */
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; border: 0; border-radius: 0; background: none; min-height: 60px; color: var(--muted); font-size: 14px; }
+nav button .ico { display: block; font-size: 22px; }
+nav button.active { color: var(--accent); }
+
+/* ===== 5. Bearbeiten-Fenster (Sheet) ===== */
+#sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+#sheet.open { display: block; }
+#sheet .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow-y: auto;
+  background: var(--card); border-radius: 18px 18px 0 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  max-width: 640px; margin: 0 auto; }
+#sheet h2 { margin: 0 0 4px; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.hint { color: var(--muted); font-size: 14px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<main id="app"></main>
+
+<nav>
+  <button data-tab="tasks"><span class="ico">🔧</span>Hausaufgaben</button>
+  <button data-tab="clean"><span class="ico">🧹</span>Putzplan</button>
+  <button data-tab="backup"><span class="ico">💾</span>Sicherung</button>
+</nav>
+
+<div id="sheet"><div class="panel" id="panel"></div></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+"use strict";
+
+/* ==========================================================
+   TEIL 1: Datum-Hilfsfunktionen
+   Alle Daten werden als Text "JJJJ-MM-TT" gespeichert und
+   mit lokaler Zeit gerechnet (keine Zeitzonen-Probleme).
+   ========================================================== */
+function pad(n) { return String(n).padStart(2, "0"); }
+function toISO(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function fromISO(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function todayDate() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+// Monate addieren; z. B. 31. Jan + 1 Monat = 28./29. Feb (nicht 3. März)
+function addMonths(d, n) {
+  var y = d.getFullYear(), m = d.getMonth() + n, day = d.getDate();
+  var last = new Date(y, m + 1, 0).getDate();
+  return new Date(y, m, Math.min(day, last));
+}
+function diffDays(a, b) { return Math.round((a - b) / 86400000); } // a minus b in Tagen
+function fmtDE(d) { return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear(); }
+function validISO(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(fromISO(s)); }
+// Montag der Woche, in der das Datum liegt (Woche beginnt am Montag)
+function mondayOf(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+
+var WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+/* ==========================================================
+   TEIL 2: Daten speichern und laden (localStorage)
+   ========================================================== */
+var KEY = "haus-organisation-v1";
+var state = null;
+
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+// Beispieldaten für den ersten Start
+function seedData() {
+  var t = todayDate();
+  return {
+    tasks: [
+      { id: newId(), name: "Rauchmelder prüfen", interval: "yearly", days: 0, last: toISO(addDays(t, -380)), note: "Testknopf drücken, ggf. Batterie wechseln." },
+      { id: newId(), name: "Heizung entlüften", interval: "yearly", days: 0, last: toISO(addDays(t, -355)), note: "" },
+      { id: newId(), name: "Filter Dunstabzug reinigen", interval: "quarterly", days: 0, last: toISO(addDays(t, -30)), note: "" }
+    ],
+    cleaning: [
+      { id: newId(), name: "Bad putzen", rhythm: "weekly", weekday: 5, startWeek: toISO(mondayOf(t)) },
+      { id: newId(), name: "Küche wischen", rhythm: "weekly", weekday: 2, startWeek: toISO(mondayOf(t)) }
+    ],
+    checks: { week: toISO(mondayOf(t)), done: {} }
+  };
+}
+
+// Prüft/bereinigt geladene Daten, damit nichts kaputtgeht (leer, fehlerhaft, alt)
+function sanitize(raw) {
+  var s = { tasks: [], cleaning: [], checks: { week: "", done: {} } };
+  if (!raw || typeof raw !== "object") return s;
+  var intervals = ["once", "monthly", "quarterly", "halfyearly", "yearly", "custom"];
+  var rhythms = ["daily", "weekly", "biweekly", "monthly"];
+  (Array.isArray(raw.tasks) ? raw.tasks : []).forEach(function (t) {
+    if (!t || typeof t.name !== "string" || !t.name.trim()) return;
+    s.tasks.push({
+      id: typeof t.id === "string" ? t.id : newId(),
+      name: t.name.trim().slice(0, 120),
+      interval: intervals.indexOf(t.interval) >= 0 ? t.interval : "yearly",
+      days: Math.max(1, parseInt(t.days, 10) || 30),
+      last: validISO(t.last) ? t.last : "",
+      note: typeof t.note === "string" ? t.note.slice(0, 1000) : ""
+    });
+  });
+  (Array.isArray(raw.cleaning) ? raw.cleaning : []).forEach(function (c) {
+    if (!c || typeof c.name !== "string" || !c.name.trim()) return;
+    var wd = parseInt(c.weekday, 10);
+    s.cleaning.push({
+      id: typeof c.id === "string" ? c.id : newId(),
+      name: c.name.trim().slice(0, 120),
+      rhythm: rhythms.indexOf(c.rhythm) >= 0 ? c.rhythm : "weekly",
+      weekday: wd >= 0 && wd <= 6 ? wd : 0,
+      startWeek: validISO(c.startWeek) ? c.startWeek : toISO(mondayOf(todayDate()))
+    });
+  });
+  if (raw.checks && typeof raw.checks === "object") {
+    s.checks.week = validISO(raw.checks.week) ? raw.checks.week : "";
+    if (raw.checks.done && typeof raw.checks.done === "object") {
+      Object.keys(raw.checks.done).forEach(function (k) { if (raw.checks.done[k] === true) s.checks.done[k] = true; });
+    }
+  }
+  return s;
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { alert("Speichern nicht möglich (Speicher voll oder privater Modus)."); }
+}
+
+function load() {
+  var text = null;
+  try { text = localStorage.getItem(KEY); } catch (e) {}
+  if (text === null) {            // erster Start: Beispieldaten anlegen
+    state = seedData();
+    save();
+  } else {
+    try { state = sanitize(JSON.parse(text)); } catch (e) { state = sanitize(null); }
+  }
+  resetWeekIfNeeded();
+}
+
+// Wochenwechsel: Sind die Häkchen aus einer früheren Woche, werden sie gelöscht
+function resetWeekIfNeeded() {
+  var cur = toISO(mondayOf(todayDate()));
+  if (state.checks.week !== cur) {
+    state.checks = { week: cur, done: {} };
+    save();
+  }
+}
+
+/* ==========================================================
+   TEIL 2b: Vorlagen – typische Aufgaben im Eigenheim
+   Format Hausaufgaben: [Name, Intervall, Tage (nur bei "custom"), Notiz]
+   Format Putzplan:     [Name, Rhythmus, Wochentag (0=Mo ... 6=So)]
+   Beim Hinzufügen wird "zuletzt erledigt" auf HEUTE gesetzt, damit nicht
+   alles sofort rot ist. Die Aufgaben werden dann zum Intervall fällig.
+   Namen, die es schon gibt, werden nicht doppelt angelegt.
+   ========================================================== */
+var TPL_TASKS = [
+  // --- Monatlich ---
+  ["Zählerstände ablesen (Wasser, Strom, Gas)", "monthly", 0, "Notieren, um Verbrauch und Leckagen zu erkennen."],
+  ["Heizungsdruck kontrollieren", "monthly", 0, "Soll meist 1,0–2,0 bar; bei Abfall Wasser nachfüllen."],
+  ["Salz im Wasserenthärter prüfen", "monthly", 0, "Nur falls vorhanden."],
+  ["Rasen mähen und Beete jäten (Saison)", "monthly", 0, "April bis Oktober; bei Bedarf häufiger."],
+  // --- Alle 3 Monate ---
+  ["Filter Dunstabzug reinigen", "quarterly", 0, "Fettfilter in der Spülmaschine oder mit Spülmittel."],
+  ["Abflüsse und Siphons reinigen", "quarterly", 0, "Waschbecken, Dusche, Badewanne, Küche."],
+  ["Perlatoren und Duschköpfe entkalken", "quarterly", 0, "Mit Essig- oder Zitronensäure."],
+  ["Flusensieb Waschmaschine und Spülmaschinen-Sieb reinigen", "quarterly", 0, ""],
+  ["Lüftungsanlage: Filter prüfen/wechseln", "quarterly", 0, "Nur bei Wohnraumlüftung bzw. Abluft-/Zuluftgeräten."],
+  ["Fenster- und Türfalze, Scharniere ölen", "quarterly", 0, ""],
+  // --- Halbjährlich ---
+  ["FI-Schutzschalter testen", "halfyearly", 0, "Prüftaste im Sicherungskasten drücken."],
+  ["Dachrinnen und Fallrohre reinigen", "halfyearly", 0, "Am besten Frühjahr und Herbst."],
+  ["Kellerlichtschächte und Hofabläufe reinigen", "halfyearly", 0, ""],
+  ["Silikonfugen in Bad und Küche prüfen", "halfyearly", 0, "Schimmel, Risse, Ablösungen."],
+  ["Fenster- und Türdichtungen pflegen", "halfyearly", 0, "Reinigen und mit Silikon-/Gummipflege einreiben."],
+  ["Absperrventile betätigen", "halfyearly", 0, "Gängig halten, damit sie im Notfall nicht klemmen."],
+  ["Heizkörper-Thermostatventile gängig machen", "halfyearly", 0, "Vor der Heizperiode."],
+  ["Rückstauklappe prüfen", "halfyearly", 0, "Nur falls vorhanden."],
+  ["Hecken und Sträucher schneiden", "halfyearly", 0, ""],
+  ["Terrasse und Wege reinigen", "halfyearly", 0, ""],
+  // --- Jährlich ---
+  ["Rauchmelder prüfen", "yearly", 0, "Testknopf drücken, ggf. Batterie wechseln."],
+  ["Heizung entlüften", "yearly", 0, "Vor der Heizperiode, Heizkörper gluckern oder bleiben kalt."],
+  ["Heizung warten lassen", "yearly", 0, "Fachbetrieb beauftragen, Termin vor der Heizperiode."],
+  ["Schornsteinfeger / Feuerstättenschau", "yearly", 0, "Termin und Bescheid beachten."],
+  ["Dach und Fassade sichtprüfen", "yearly", 0, "Ziegel, Anschlüsse, Risse, Algen."],
+  ["Gartenwasser winterfest machen", "yearly", 0, "Außenhähne absperren und entleeren, Schläuche einlagern (Herbst)."],
+  ["Gartenwasser wieder in Betrieb nehmen", "yearly", 0, "Frühjahr."],
+  ["Warmwasserspeicher / Boiler spülen und entkalken", "yearly", 0, ""],
+  ["Feuerlöscher / Löschdecke prüfen", "yearly", 0, "Prüfplakette und Ablaufdatum."],
+  ["Erste-Hilfe-Kasten und Hausapotheke prüfen", "yearly", 0, "Haltbarkeit der Medikamente und Pflaster."],
+  ["Rollläden und Jalousien prüfen und schmieren", "yearly", 0, ""],
+  ["Garagentor / Torantrieb warten", "yearly", 0, ""],
+  ["Holzfenster, Terrasse und Gartenmöbel pflegen (ölen/streichen)", "yearly", 0, ""],
+  ["Photovoltaik / Solarthermie prüfen", "yearly", 0, "Ertrag, Verschmutzung, Wartungsvertrag. Nur falls vorhanden."],
+  ["Wärmepumpe / Klimagerät warten", "yearly", 0, "Nur falls vorhanden."],
+  ["Kamin / Ofen reinigen", "yearly", 0, "Nur falls vorhanden."],
+  ["Rasen vertikutieren und düngen", "yearly", 0, "Frühjahr oder Frühherbst."],
+  ["Bäume und Obstgehölze schneiden", "yearly", 0, ""],
+  ["Gartenwerkzeug und Rasenmäher warten", "yearly", 0, "Messer schärfen, Öl/Filter, Akku prüfen."],
+  ["Laub entfernen (Herbst)", "yearly", 0, ""],
+  ["Versicherungen und Verträge prüfen", "yearly", 0, "Gebäude, Hausrat, Strom/Gas, Internet."],
+  ["Nebenkosten und Verbrauch auswerten", "yearly", 0, "Abrechnungen mit Vorjahr vergleichen."],
+  ["Keller auf Feuchtigkeit und Schimmel prüfen", "yearly", 0, ""],
+  // --- Mehrjährig ---
+  ["Elektroanlage prüfen lassen (E-Check)", "custom", 1460, "Alle 4 Jahre durch Elektrofachbetrieb."],
+  ["Feuerlöscher warten lassen", "custom", 730, "Alle 2 Jahre."],
+  ["Trinkwasser auf Legionellen/Blei prüfen", "custom", 1095, "Nur bei Verdacht oder alten Leitungen; Intervall nach Bedarf."],
+  ["Abwasserleitungen: Dichtheits-/Kamerainspektion", "custom", 3650, "Alle 10 Jahre, je nach Gemeinde."],
+  ["Fassade streichen / Außenanstrich erneuern", "custom", 3650, "Alle 8–10 Jahre, nach Zustand."]
+];
+
+var TPL_CLEAN = [
+  ["Staubsaugen", "weekly", 5],
+  ["Böden wischen", "weekly", 5],
+  ["Toilette reinigen", "weekly", 5],
+  ["Staub wischen", "weekly", 4],
+  ["Mülleimer leeren, Tonnen rausstellen", "weekly", 0],
+  ["Kühlschrank durchsehen, Abgelaufenes entsorgen", "weekly", 4],
+  ["Wäsche waschen", "weekly", 6],
+  ["Bettwäsche wechseln", "biweekly", 6],
+  ["Handtücher wechseln", "weekly", 6],
+  ["Altglas und Papier wegbringen", "biweekly", 3],
+  ["Fenster putzen", "monthly", 5],
+  ["Backofen reinigen", "monthly", 5],
+  ["Kühlschrank gründlich reinigen", "monthly", 5],
+  ["Waschmaschine reinigen (Trommel, Dichtung)", "monthly", 6],
+  ["Spülmaschine reinigen", "monthly", 6],
+  ["Matratzen wenden/lüften", "monthly", 6],
+  ["Eingangsbereich, Treppe und Terrasse kehren", "monthly", 5],
+  ["Garage und Keller aufräumen", "monthly", 5]
+];
+
+/* ==========================================================
+   TEIL 3: Hausaufgaben – Logik
+   ========================================================== */
+var INTERVAL_LABEL = {
+  once: "Einmalig", monthly: "Monatlich", quarterly: "Alle 3 Monate",
+  halfyearly: "Halbjährlich", yearly: "Jährlich", custom: "Individuell"
+};
+function intervalText(t) {
+  return t.interval === "custom" ? "Alle " + t.days + " Tage" : INTERVAL_LABEL[t.interval];
+}
+
+// Nächste Fälligkeit = letztes Datum + Intervall.
+// Ohne letztes Datum: sofort fällig (heute). Einmalig + erledigt: null (nichts mehr offen).
+function nextDue(t) {
+  if (!t.last) return todayDate();
+  var l = fromISO(t.last);
+  switch (t.interval) {
+    case "once": return null;
+    case "monthly": return addMonths(l, 1);
+    case "quarterly": return addMonths(l, 3);
+    case "halfyearly": return addMonths(l, 6);
+    case "yearly": return addMonths(l, 12);
+    default: return addDays(l, t.days);
+  }
+}
+
+// Ampel: red = überfällig, yellow = in höchstens 14 Tagen, green = ok
+function taskStatus(t) {
+  var due = nextDue(t);
+  if (!due) return { color: "green", due: null, label: "Erledigt", sort: 99999 };
+  var d = diffDays(due, todayDate());
+  if (d < 0) return { color: "red", due: due, sort: d, label: "Überfällig seit " + (-d) + (d === -1 ? " Tag" : " Tagen") };
+  if (d === 0) return { color: "yellow", due: due, sort: d, label: "Heute fällig" };
+  if (d <= 14) return { color: "yellow", due: due, sort: d, label: "In " + d + (d === 1 ? " Tag" : " Tagen") + " fällig" };
+  return { color: "green", due: due, sort: d, label: "In " + d + " Tagen fällig" };
+}
+
+/* ==========================================================
+   TEIL 4: Putzplan – Logik
+   ========================================================== */
+var RHYTHM_LABEL = { daily: "Täglich", weekly: "Wöchentlich", biweekly: "Alle 2 Wochen", monthly: "Monatlich" };
+
+// Steht die Aufgabe am Wochentag i (0=Mo) der Woche mit diesem Montag an?
+function cleaningDueOn(c, monday, i) {
+  if (c.rhythm === "daily") return true;
+  if (c.weekday !== i) return false;
+  if (c.rhythm === "weekly") return true;
+  if (c.rhythm === "biweekly") {
+    var weeks = Math.round(diffDays(monday, fromISO(c.startWeek)) / 7);
+    return ((weeks % 2) + 2) % 2 === 0;
+  }
+  // monatlich: in der Woche, in der der erste Montag des Monats liegt
+  return monday.getDate() <= 7;
+}
+function cleaningText(c) {
+  return c.rhythm === "daily" ? "Täglich" : RHYTHM_LABEL[c.rhythm] + ", " + WEEKDAYS[c.weekday];
+}
+
+/* ==========================================================
+   TEIL 5: Anzeige (alles wird per JavaScript gezeichnet)
+   ========================================================== */
+var tab = "tasks";
+var app = document.getElementById("app");
+
+// Text sicher in HTML einsetzen (verhindert, dass Eingaben als Code laufen)
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function render() {
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.classList.toggle("active", b.dataset.tab === tab);
+  });
+  if (tab === "tasks") renderTasks();
+  else if (tab === "clean") renderClean();
+  else renderBackup();
+}
+
+/* ---- Hausaufgaben-Ansicht ---- */
+function taskCard(t, st) {
+  var h = '<div class="card ' + st.color + '"><div class="title">' + esc(t.name) + "</div>";
+  h += '<div class="meta">' + esc(intervalText(t)) + " · zuletzt: " + (t.last ? fmtDE(fromISO(t.last)) : "noch nie") + "</div>";
+  if (st.due) h += '<div class="meta">Nächste Fälligkeit: ' + fmtDE(st.due) + "</div>";
+  h += '<span class="badge ' + st.color + '">' + esc(st.label) + "</span>";
+  if (t.note) h += '<div class="note">' + esc(t.note) + "</div>";
+  h += '<div class="row">';
+  if (!(t.interval === "once" && t.last)) h += '<button class="primary grow" data-act="done" data-id="' + t.id + '">✓ Erledigt</button>';
+  h += '<button class="grow" data-act="edit-task" data-id="' + t.id + '">Bearbeiten</button></div></div>';
+  return h;
+}
+
+function renderTasks() {
+  var items = state.tasks.map(function (t) { return { t: t, st: taskStatus(t) }; });
+  items.sort(function (a, b) { return a.st.sort - b.st.sort; });
+  var groups = [
+    { color: "red", title: "Überfällig" },
+    { color: "yellow", title: "Bald fällig (14 Tage)" },
+    { color: "green", title: "In Ordnung / erledigt" }
+  ];
+  var h = "<h1>Hausaufgaben</h1>";
+  h += '<button class="primary big-add" data-act="new-task">＋ Neue Aufgabe</button>';
+  if (!items.length) h += '<div class="empty">Noch keine Aufgaben. Lege oben die erste an.</div>';
+  groups.forEach(function (g) {
+    var list = items.filter(function (x) { return x.st.color === g.color; });
+    if (!list.length) return;
+    h += "<h2>" + g.title + " (" + list.length + ")</h2>";
+    list.forEach(function (x) { h += taskCard(x.t, x.st); });
+  });
+  h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-tasks">Typische Eigenheim-Aufgaben hinzufügen</button>';
+  app.innerHTML = h;
+}
+
+/* ---- Putzplan-Ansicht (laufende Woche) ---- */
+function renderClean() {
+  resetWeekIfNeeded();
+  var monday = mondayOf(todayDate());
+  var todayIdx = (todayDate().getDay() + 6) % 7;
+  var total = 0, done = 0, days = "";
+  for (var i = 0; i < 7; i++) {
+    var list = state.cleaning.filter(function (c) { return cleaningDueOn(c, monday, i); });
+    if (!list.length) continue;
+    var date = addDays(monday, i);
+    days += '<div class="day' + (i === todayIdx ? " today" : "") + '"><h3>' + WEEKDAYS[i] + ", " +
+      pad(date.getDate()) + "." + pad(date.getMonth() + 1) + "." + (i === todayIdx ? " (heute)" : "") + "</h3>";
+    list.forEach(function (c) {
+      var key = c.id + "_" + i, ok = state.checks.done[key] === true;
+      total++; if (ok) done++;
+      days += '<label class="check' + (ok ? " done" : "") + '" style="margin:0 0 6px;font-weight:400;font-size:17px">' +
+        '<input type="checkbox" data-act="tick" data-key="' + key + '"' + (ok ? " checked" : "") + "><span>" + esc(c.name) + "</span></label>";
+    });
+    days += "</div>";
+  }
+  var h = "<h1>Putzplan</h1>";
+  h += '<div class="progress">Woche ab ' + fmtDE(monday) + (total ? " · " + done + " von " + total + " erledigt" : "") + "</div>";
+  if (!total) h += '<div class="empty">' + (state.cleaning.length ? "Diese Woche steht nichts an." : "Noch keine Putz-Aufgaben angelegt.") + "</div>";
+  h += days;
+  h += "<h2>Alle Putz-Aufgaben</h2>";
+  h += '<button class="primary big-add" data-act="new-clean">＋ Neue Putz-Aufgabe</button>';
+  state.cleaning.forEach(function (c) {
+    h += '<div class="card green"><div class="title">' + esc(c.name) + '</div><div class="meta">' + esc(cleaningText(c)) +
+      '</div><div class="row"><button class="grow" data-act="edit-clean" data-id="' + c.id + '">Bearbeiten</button></div></div>';
+  });
+  h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-clean">Typische Putz-Aufgaben hinzufügen</button>';
+  app.innerHTML = h;
+}
+
+/* ---- Sicherung-Ansicht ---- */
+function renderBackup() {
+  app.innerHTML = "<h1>Sicherung</h1>" +
+    '<div class="card green"><div class="title">Daten sichern</div>' +
+    '<div class="meta">Alle Daten liegen nur in diesem Browser auf deinem iPhone. Sichere sie regelmäßig als Datei – sonst sind sie weg, wenn du die Safari-Daten löschst.</div>' +
+    '<div class="row"><button class="primary grow" data-act="export">Exportieren</button></div></div>' +
+    '<div class="card yellow"><div class="title">Daten wiederherstellen</div>' +
+    '<div class="meta">Liest eine zuvor exportierte Datei ein. Die aktuellen Daten werden dabei ersetzt.</div>' +
+    '<div class="row"><button class="grow" data-act="import">Importieren</button></div></div>' +
+    '<p class="hint">Stand: ' + state.tasks.length + " Hausaufgaben, " + state.cleaning.length + " Putz-Aufgaben</p>";
+}
+
+/* ==========================================================
+   TEIL 6: Bearbeiten-Fenster (Formulare)
+   ========================================================== */
+var sheet = document.getElementById("sheet");
+var panel = document.getElementById("panel");
+
+function openSheet(html) { panel.innerHTML = html; sheet.classList.add("open"); }
+function closeSheet() { sheet.classList.remove("open"); panel.innerHTML = ""; }
+function opts(map, sel) {
+  return Object.keys(map).map(function (k) {
+    return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + map[k] + "</option>";
+  }).join("");
+}
+
+function taskForm(id) {
+  var t = state.tasks.filter(function (x) { return x.id === id; })[0] ||
+    { id: "", name: "", interval: "yearly", days: 30, last: "", note: "" };
+  openSheet(
+    "<h2>" + (id ? "Aufgabe bearbeiten" : "Neue Aufgabe") + "</h2>" +
+    '<label for="f-name">Name</label><input type="text" id="f-name" maxlength="120" value="' + esc(t.name) + '">' +
+    '<label for="f-int">Intervall</label><select id="f-int">' + opts(INTERVAL_LABEL, t.interval) + "</select>" +
+    '<div id="f-days-wrap"><label for="f-days">Alle wie viele Tage?</label><input type="number" id="f-days" min="1" max="3650" inputmode="numeric" value="' + t.days + '"></div>' +
+    '<label for="f-last">Zuletzt erledigt am</label><input type="date" id="f-last" value="' + t.last + '">' +
+    '<div class="hint">Leer lassen = noch nie erledigt (gilt dann als sofort fällig).</div>' +
+    '<label for="f-note">Notiz (optional)</label><textarea id="f-note" maxlength="1000">' + esc(t.note) + "</textarea>" +
+    '<div class="error" id="f-err"></div>' +
+    '<div class="row"><button class="grow" data-act="close">Abbrechen</button>' +
+    '<button class="primary grow" data-act="save-task" data-id="' + t.id + '">Speichern</button></div>' +
+    (id ? '<div class="row"><button class="danger grow" data-act="del-task" data-id="' + t.id + '">Aufgabe löschen</button></div>' : "")
+  );
+  var sel = document.getElementById("f-int");
+  function toggle() { document.getElementById("f-days-wrap").style.display = sel.value === "custom" ? "block" : "none"; }
+  sel.addEventListener("change", toggle); toggle();
+}
+
+function saveTask(id) {
+  var name = document.getElementById("f-name").value.trim();
+  var interval = document.getElementById("f-int").value;
+  var days = parseInt(document.getElementById("f-days").value, 10);
+  var last = document.getElementById("f-last").value;
+  var err = document.getElementById("f-err");
+  if (!name) { err.textContent = "Bitte einen Namen eingeben."; return; }
+  if (interval === "custom" && !(days >= 1 && days <= 3650)) { err.textContent = "Bitte eine Zahl von 1 bis 3650 Tagen eingeben."; return; }
+  if (last && !validISO(last)) { err.textContent = "Das Datum ist ungültig."; return; }
+  var data = { name: name, interval: interval, days: days >= 1 ? days : 30, last: last, note: document.getElementById("f-note").value.trim() };
+  if (id) {
+    var t = state.tasks.filter(function (x) { return x.id === id; })[0];
+    if (t) Object.keys(data).forEach(function (k) { t[k] = data[k]; });
+  } else {
+    data.id = newId();
+    state.tasks.push(data);
+  }
+  save(); closeSheet(); render();
+}
+
+function cleanForm(id) {
+  var c = state.cleaning.filter(function (x) { return x.id === id; })[0] ||
+    { id: "", name: "", rhythm: "weekly", weekday: 5 };
+  var wdOpts = WEEKDAYS.map(function (w, i) {
+    return '<option value="' + i + '"' + (i === c.weekday ? " selected" : "") + ">" + w + "</option>";
+  }).join("");
+  openSheet(
+    "<h2>" + (id ? "Putz-Aufgabe bearbeiten" : "Neue Putz-Aufgabe") + "</h2>" +
+    '<label for="f-name">Name</label><input type="text" id="f-name" maxlength="120" value="' + esc(c.name) + '">' +
+    '<label for="f-rh">Rhythmus</label><select id="f-rh">' + opts(RHYTHM_LABEL, c.rhythm) + "</select>" +
+    '<div id="f-wd-wrap"><label for="f-wd">Wochentag</label><select id="f-wd">' + wdOpts + "</select>" +
+    '<div class="hint" id="f-hint"></div></div>' +
+    '<div class="error" id="f-err"></div>' +
+    '<div class="row"><button class="grow" data-act="close">Abbrechen</button>' +
+    '<button class="primary grow" data-act="save-clean" data-id="' + c.id + '">Speichern</button></div>' +
+    (id ? '<div class="row"><button class="danger grow" data-act="del-clean" data-id="' + c.id + '">Aufgabe löschen</button></div>' : "")
+  );
+  var sel = document.getElementById("f-rh");
+  function toggle() {
+    document.getElementById("f-wd-wrap").style.display = sel.value === "daily" ? "none" : "block";
+    document.getElementById("f-hint").textContent =
+      sel.value === "monthly" ? "Monatlich: In der Woche, in der der erste Montag des Monats liegt." :
+      sel.value === "biweekly" ? "Alle 2 Wochen: Beginnt in der aktuellen Woche." : "";
+  }
+  sel.addEventListener("change", toggle); toggle();
+}
+
+function saveClean(id) {
+  var name = document.getElementById("f-name").value.trim();
+  var rhythm = document.getElementById("f-rh").value;
+  var weekday = parseInt(document.getElementById("f-wd").value, 10);
+  if (!name) { document.getElementById("f-err").textContent = "Bitte einen Namen eingeben."; return; }
+  if (id) {
+    var c = state.cleaning.filter(function (x) { return x.id === id; })[0];
+    if (c) {
+      if (rhythm === "biweekly" && c.rhythm !== "biweekly") c.startWeek = toISO(mondayOf(todayDate()));
+      c.name = name; c.rhythm = rhythm; c.weekday = weekday;
+    }
+  } else {
+    state.cleaning.push({ id: newId(), name: name, rhythm: rhythm, weekday: weekday, startWeek: toISO(mondayOf(todayDate())) });
+  }
+  save(); closeSheet(); render();
+}
+
+/* ---- Vorlagen übernehmen (nur Namen, die es noch nicht gibt) ---- */
+function hasName(list, name) {
+  return list.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); });
+}
+function addTemplateTasks() {
+  var neu = TPL_TASKS.filter(function (t) { return !hasName(state.tasks, t[0]); });
+  if (!neu.length) { alert("Alle Vorlagen sind schon vorhanden."); return; }
+  if (!confirm(neu.length + " typische Eigenheim-Aufgaben hinzufügen?\n\n„Zuletzt erledigt“ wird auf heute gesetzt, " +
+    "damit nichts sofort rot ist. Passe das Datum bei Bedarf pro Aufgabe an.")) return;
+  var today = toISO(todayDate());
+  neu.forEach(function (t) {
+    state.tasks.push({ id: newId(), name: t[0], interval: t[1], days: t[2] || 30, last: today, note: t[3] });
+  });
+  save(); render();
+}
+function addTemplateClean() {
+  var neu = TPL_CLEAN.filter(function (c) { return !hasName(state.cleaning, c[0]); });
+  if (!neu.length) { alert("Alle Vorlagen sind schon vorhanden."); return; }
+  if (!confirm(neu.length + " typische Putz-Aufgaben hinzufügen?\n\nWochentage und Rhythmus kannst du danach einzeln ändern.")) return;
+  var week = toISO(mondayOf(todayDate()));
+  neu.forEach(function (c) {
+    state.cleaning.push({ id: newId(), name: c[0], rhythm: c[1], weekday: c[2], startWeek: week });
+  });
+  save(); render();
+}
+
+/* ==========================================================
+   TEIL 7: Sicherung (Export / Import)
+   ========================================================== */
+function exportData() {
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "haus-organisation-" + toISO(todayDate()) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+
+function importData(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var parsed;
+    try { parsed = JSON.parse(reader.result); } catch (e) { alert("Die Datei ist keine gültige Sicherung."); return; }
+    if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.cleaning)) {
+      alert("Die Datei hat nicht das erwartete Format."); return;
+    }
+    var neu = sanitize(parsed);
+    // Bestätigung, bevor etwas überschrieben wird
+    if (!confirm("Aktuelle Daten ersetzen?\n\nDie Datei enthält " + neu.tasks.length + " Hausaufgaben und " +
+      neu.cleaning.length + " Putz-Aufgaben. Deine jetzigen Daten gehen dabei verloren.")) return;
+    state = neu; resetWeekIfNeeded(); save(); render();
+    alert("Import abgeschlossen.");
+  };
+  reader.onerror = function () { alert("Die Datei konnte nicht gelesen werden."); };
+  reader.readAsText(file);
+}
+
+/* ==========================================================
+   TEIL 8: Klicks und Eingaben verarbeiten
+   (ein zentraler Listener; welche Aktion, steht in data-act)
+   ========================================================== */
+document.addEventListener("click", function (e) {
+  var tabBtn = e.target.closest("nav button");
+  if (tabBtn) { tab = tabBtn.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (e.target === sheet) { closeSheet(); return; }   // Klick neben das Fenster schließt es
+  var el = e.target.closest("[data-act]");
+  if (!el) return;
+  var act = el.dataset.act, id = el.dataset.id;
+  if (act === "new-task") taskForm("");
+  else if (act === "edit-task") taskForm(id);
+  else if (act === "save-task") saveTask(id);
+  else if (act === "del-task") {
+    if (confirm("Diese Aufgabe wirklich löschen?")) {
+      state.tasks = state.tasks.filter(function (t) { return t.id !== id; });
+      save(); closeSheet(); render();
+    }
+  }
+  else if (act === "done") {   // Erledigt: letztes Datum = heute, Fälligkeit wird neu berechnet
+    var t = state.tasks.filter(function (x) { return x.id === id; })[0];
+    if (t) { t.last = toISO(todayDate()); save(); render(); }
+  }
+  else if (act === "new-clean") cleanForm("");
+  else if (act === "edit-clean") cleanForm(id);
+  else if (act === "save-clean") saveClean(id);
+  else if (act === "del-clean") {
+    if (confirm("Diese Putz-Aufgabe wirklich löschen?")) {
+      state.cleaning = state.cleaning.filter(function (c) { return c.id !== id; });
+      save(); closeSheet(); render();
+    }
+  }
+  else if (act === "tpl-tasks") addTemplateTasks();
+  else if (act === "tpl-clean") addTemplateClean();
+  else if (act === "close") closeSheet();
+  else if (act === "export") exportData();
+  else if (act === "import") { document.getElementById("importFile").value = ""; document.getElementById("importFile").click(); }
+});
+
+// Häkchen im Putzplan
+document.addEventListener("change", function (e) {
+  var el = e.target;
+  if (el.dataset && el.dataset.act === "tick") {
+    resetWeekIfNeeded();
+    if (el.checked) state.checks.done[el.dataset.key] = true; else delete state.checks.done[el.dataset.key];
+    save(); render();
+  }
+});
+document.getElementById("importFile").addEventListener("change", function (e) { importData(e.target.files[0]); });
+
+// Kommt man nach Tagen zur App zurück, wird neu berechnet (Wochenwechsel, Fälligkeiten)
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && !sheet.classList.contains("open")) { resetWeekIfNeeded(); render(); }
+});
+
+/* ==========================================================
+   TEIL 9: Start
+   ========================================================== */
+load();
+render();
+</script>
+</body>
+</html>
