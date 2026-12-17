@@ -12,6 +12,10 @@
 <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
+<!-- Icon für den Home-Bildschirm und Manifest (für Offline-Betrieb / App-Optik) -->
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 
 <style>
 /* ===== 1. Farben & Grundlagen (hell + dunkel über Variablen) ===== */
@@ -64,52 +68,82 @@ h2 { font-size: 15px; margin: 22px 0 8px; text-transform: uppercase; letter-spac
 .badge.red { color: var(--red); background: var(--red-bg); }
 .badge.yellow { color: var(--yellow); background: var(--yellow-bg); }
 .badge.green { color: var(--green); background: var(--green-bg); }
-.row { display: flex; gap: 10px; margin-top: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 button, .btn { font: inherit; font-weight: 600; min-height: 48px; padding: 0 18px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 button.danger { color: var(--red); }
-button.grow { flex: 1; }
+button.grow { flex: 1 1 120px; }
 .big-add { width: 100%; margin-bottom: 6px; }
 label { display: block; font-weight: 600; font-size: 15px; margin: 14px 0 6px; }
-input[type=text], input[type=number], input[type=date], select, textarea {
+input[type=text], input[type=search], input[type=number], input[type=date], select, textarea {
   width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; font-size: 16px; /* 16px verhindert Zoom auf iOS */
   background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
 textarea { min-height: 80px; }
 .empty { color: var(--muted); text-align: center; padding: 24px 0; }
 .error { color: var(--red); font-size: 15px; margin-top: 10px; min-height: 1em; }
+.hint { color: var(--muted); font-size: 14px; margin-top: 4px; }
 
-/* ===== 3. Putzplan: Tage mit Häkchen ===== */
+/* ===== 3. Hinweis-Banner oben (Übersicht + Sicherungs-Erinnerung) ===== */
+.banner { border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-weight: 600; font-size: 16px;
+  border: 1px solid var(--line); cursor: pointer; }
+.banner.red { background: var(--red-bg); color: var(--red); }
+.banner.yellow { background: var(--yellow-bg); color: var(--yellow); }
+.banner.green { background: var(--green-bg); color: var(--green); }
+.banner.warn { background: var(--yellow-bg); color: var(--yellow); cursor: default; }
+.banner button { margin-top: 8px; min-height: 44px; }
+
+/* ===== 4. Suche & Filter, Verlauf ===== */
+.filters { display: flex; gap: 10px; margin-bottom: 8px; }
+.filters input { flex: 1.3; }
+.filters select { flex: 1; }
+details.hist { margin-top: 8px; font-size: 15px; color: var(--muted); }
+details.hist summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+
+/* ===== 5. Putzplan: Wochen-Navigation, Tage mit Häkchen ===== */
+.weeknav { display: flex; gap: 8px; margin-bottom: 8px; }
+.weeknav button { flex: 1; padding: 0 8px; }
 .day { margin-top: 16px; }
 .day h3 { margin: 0 0 6px; font-size: 16px; }
 .day.today h3 { color: var(--accent); }
 .check { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 14px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 6px; }
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 6px;
+  font-weight: 400; font-size: 17px; }
 .check input { width: 26px; height: 26px; flex: none; accent-color: var(--accent); }
 .check.done span { text-decoration: line-through; color: var(--muted); }
+.check.locked { opacity: .65; }
 .check span { flex: 1; }
 .progress { color: var(--muted); font-size: 15px; margin-bottom: 4px; }
 
-/* ===== 4. Untere Navigation (wie eine App-Tab-Leiste) ===== */
+/* ===== 6. Untere Navigation (wie eine App-Tab-Leiste) ===== */
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card);
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 nav button { flex: 1; border: 0; border-radius: 0; background: none; min-height: 60px; color: var(--muted); font-size: 14px; }
 nav button .ico { display: block; font-size: 22px; }
 nav button.active { color: var(--accent); }
 
-/* ===== 5. Bearbeiten-Fenster (Sheet) ===== */
+/* ===== 7. Bearbeiten-Fenster (Sheet) und Rückgängig-Hinweis (Toast) ===== */
 #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
 #sheet.open { display: block; }
 #sheet .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow-y: auto;
   background: var(--card); border-radius: 18px 18px 0 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
   max-width: 640px; margin: 0 auto; }
 #sheet h2 { margin: 0 0 4px; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); }
-.hint { color: var(--muted); font-size: 14px; margin-top: 4px; }
+#toast { position: fixed; left: 14px; right: 14px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5;
+  max-width: 612px; margin: 0 auto; background: #1b1f24; color: #fff; border-radius: 12px; padding: 8px 8px 8px 16px;
+  display: none; align-items: center; justify-content: space-between; gap: 10px; }
+#toast.show { display: flex; }
+#toast button { min-height: 44px; background: none; border: 0; color: #8fb4ff; }
 </style>
 </head>
 <body>
 
-<main id="app"></main>
+<main>
+  <div id="banner"></div>
+  <div id="view"></div>
+</main>
+
+<div id="toast"></div>
 
 <nav>
   <button data-tab="tasks"><span class="ico">🔧</span>Hausaufgaben</button>
@@ -147,8 +181,15 @@ function mondayOf(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
 
 var WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
+// Kategorien für die Hausaufgaben (zum Filtern)
+var CATS = {
+  heizung: "Heizung & Wasser", elektro: "Elektro & Sicherheit", haus: "Haus & Dach",
+  garten: "Garten & Außen", kueche: "Küche & Bad", verwaltung: "Verwaltung & Verträge", sonst: "Sonstiges"
+};
+
 /* ==========================================================
    TEIL 2: Daten speichern und laden (localStorage)
+   Aufbau: { tasks, cleaning, checks, meta }
    ========================================================== */
 var KEY = "haus-organisation-v1";
 var state = null;
@@ -160,32 +201,36 @@ function seedData() {
   var t = todayDate();
   return {
     tasks: [
-      { id: newId(), name: "Rauchmelder prüfen", interval: "yearly", days: 0, last: toISO(addDays(t, -380)), note: "Testknopf drücken, ggf. Batterie wechseln." },
-      { id: newId(), name: "Heizung entlüften", interval: "yearly", days: 0, last: toISO(addDays(t, -355)), note: "" },
-      { id: newId(), name: "Filter Dunstabzug reinigen", interval: "quarterly", days: 0, last: toISO(addDays(t, -30)), note: "" }
+      { id: newId(), name: "Rauchmelder prüfen", interval: "yearly", days: 0, cat: "elektro", last: toISO(addDays(t, -380)), history: [], note: "Testknopf drücken, ggf. Batterie wechseln." },
+      { id: newId(), name: "Heizung entlüften", interval: "yearly", days: 0, cat: "heizung", last: toISO(addDays(t, -355)), history: [], note: "" },
+      { id: newId(), name: "Filter Dunstabzug reinigen", interval: "quarterly", days: 0, cat: "kueche", last: toISO(addDays(t, -30)), history: [], note: "" }
     ],
     cleaning: [
       { id: newId(), name: "Bad putzen", rhythm: "weekly", weekday: 5, startWeek: toISO(mondayOf(t)) },
       { id: newId(), name: "Küche wischen", rhythm: "weekly", weekday: 2, startWeek: toISO(mondayOf(t)) }
     ],
-    checks: { week: toISO(mondayOf(t)), done: {} }
+    checks: { week: toISO(mondayOf(t)), done: {} },
+    meta: { created: toISO(t), lastExport: "" }
   };
 }
 
 // Prüft/bereinigt geladene Daten, damit nichts kaputtgeht (leer, fehlerhaft, alt)
 function sanitize(raw) {
-  var s = { tasks: [], cleaning: [], checks: { week: "", done: {} } };
+  var s = { tasks: [], cleaning: [], checks: { week: "", done: {} }, meta: { created: toISO(todayDate()), lastExport: "" } };
   if (!raw || typeof raw !== "object") return s;
   var intervals = ["once", "monthly", "quarterly", "halfyearly", "yearly", "custom"];
   var rhythms = ["daily", "weekly", "biweekly", "monthly"];
   (Array.isArray(raw.tasks) ? raw.tasks : []).forEach(function (t) {
     if (!t || typeof t.name !== "string" || !t.name.trim()) return;
+    var hist = (Array.isArray(t.history) ? t.history : []).filter(validISO).sort().slice(-20);
     s.tasks.push({
       id: typeof t.id === "string" ? t.id : newId(),
       name: t.name.trim().slice(0, 120),
       interval: intervals.indexOf(t.interval) >= 0 ? t.interval : "yearly",
       days: Math.max(1, parseInt(t.days, 10) || 30),
+      cat: CATS[t.cat] ? t.cat : "",
       last: validISO(t.last) ? t.last : "",
+      history: hist,
       note: typeof t.note === "string" ? t.note.slice(0, 1000) : ""
     });
   });
@@ -205,6 +250,10 @@ function sanitize(raw) {
     if (raw.checks.done && typeof raw.checks.done === "object") {
       Object.keys(raw.checks.done).forEach(function (k) { if (raw.checks.done[k] === true) s.checks.done[k] = true; });
     }
+  }
+  if (raw.meta && typeof raw.meta === "object") {
+    if (validISO(raw.meta.created)) s.meta.created = raw.meta.created;
+    if (validISO(raw.meta.lastExport)) s.meta.lastExport = raw.meta.lastExport;
   }
   return s;
 }
@@ -237,7 +286,7 @@ function resetWeekIfNeeded() {
 
 /* ==========================================================
    TEIL 2b: Vorlagen – typische Aufgaben im Eigenheim
-   Format Hausaufgaben: [Name, Intervall, Tage (nur bei "custom"), Notiz]
+   Format Hausaufgaben: [Name, Intervall, Tage (nur bei "custom"), Kategorie, Notiz]
    Format Putzplan:     [Name, Rhythmus, Wochentag (0=Mo ... 6=So)]
    Beim Hinzufügen wird "zuletzt erledigt" auf HEUTE gesetzt, damit nicht
    alles sofort rot ist. Die Aufgaben werden dann zum Intervall fällig.
@@ -245,58 +294,58 @@ function resetWeekIfNeeded() {
    ========================================================== */
 var TPL_TASKS = [
   // --- Monatlich ---
-  ["Zählerstände ablesen (Wasser, Strom, Gas)", "monthly", 0, "Notieren, um Verbrauch und Leckagen zu erkennen."],
-  ["Heizungsdruck kontrollieren", "monthly", 0, "Soll meist 1,0–2,0 bar; bei Abfall Wasser nachfüllen."],
-  ["Salz im Wasserenthärter prüfen", "monthly", 0, "Nur falls vorhanden."],
-  ["Rasen mähen und Beete jäten (Saison)", "monthly", 0, "April bis Oktober; bei Bedarf häufiger."],
+  ["Zählerstände ablesen (Wasser, Strom, Gas)", "monthly", 0, "verwaltung", "Notieren, um Verbrauch und Leckagen zu erkennen."],
+  ["Heizungsdruck kontrollieren", "monthly", 0, "heizung", "Soll meist 1,0–2,0 bar; bei Abfall Wasser nachfüllen."],
+  ["Salz im Wasserenthärter prüfen", "monthly", 0, "heizung", "Nur falls vorhanden."],
+  ["Rasen mähen und Beete jäten (Saison)", "monthly", 0, "garten", "April bis Oktober; bei Bedarf häufiger."],
   // --- Alle 3 Monate ---
-  ["Filter Dunstabzug reinigen", "quarterly", 0, "Fettfilter in der Spülmaschine oder mit Spülmittel."],
-  ["Abflüsse und Siphons reinigen", "quarterly", 0, "Waschbecken, Dusche, Badewanne, Küche."],
-  ["Perlatoren und Duschköpfe entkalken", "quarterly", 0, "Mit Essig- oder Zitronensäure."],
-  ["Flusensieb Waschmaschine und Spülmaschinen-Sieb reinigen", "quarterly", 0, ""],
-  ["Lüftungsanlage: Filter prüfen/wechseln", "quarterly", 0, "Nur bei Wohnraumlüftung bzw. Abluft-/Zuluftgeräten."],
-  ["Fenster- und Türfalze, Scharniere ölen", "quarterly", 0, ""],
+  ["Filter Dunstabzug reinigen", "quarterly", 0, "kueche", "Fettfilter in der Spülmaschine oder mit Spülmittel."],
+  ["Abflüsse und Siphons reinigen", "quarterly", 0, "kueche", "Waschbecken, Dusche, Badewanne, Küche."],
+  ["Perlatoren und Duschköpfe entkalken", "quarterly", 0, "kueche", "Mit Essig- oder Zitronensäure."],
+  ["Flusensieb Waschmaschine und Spülmaschinen-Sieb reinigen", "quarterly", 0, "kueche", ""],
+  ["Lüftungsanlage: Filter prüfen/wechseln", "quarterly", 0, "haus", "Nur bei Wohnraumlüftung bzw. Abluft-/Zuluftgeräten."],
+  ["Fenster- und Türfalze, Scharniere ölen", "quarterly", 0, "haus", ""],
   // --- Halbjährlich ---
-  ["FI-Schutzschalter testen", "halfyearly", 0, "Prüftaste im Sicherungskasten drücken."],
-  ["Dachrinnen und Fallrohre reinigen", "halfyearly", 0, "Am besten Frühjahr und Herbst."],
-  ["Kellerlichtschächte und Hofabläufe reinigen", "halfyearly", 0, ""],
-  ["Silikonfugen in Bad und Küche prüfen", "halfyearly", 0, "Schimmel, Risse, Ablösungen."],
-  ["Fenster- und Türdichtungen pflegen", "halfyearly", 0, "Reinigen und mit Silikon-/Gummipflege einreiben."],
-  ["Absperrventile betätigen", "halfyearly", 0, "Gängig halten, damit sie im Notfall nicht klemmen."],
-  ["Heizkörper-Thermostatventile gängig machen", "halfyearly", 0, "Vor der Heizperiode."],
-  ["Rückstauklappe prüfen", "halfyearly", 0, "Nur falls vorhanden."],
-  ["Hecken und Sträucher schneiden", "halfyearly", 0, ""],
-  ["Terrasse und Wege reinigen", "halfyearly", 0, ""],
+  ["FI-Schutzschalter testen", "halfyearly", 0, "elektro", "Prüftaste im Sicherungskasten drücken."],
+  ["Dachrinnen und Fallrohre reinigen", "halfyearly", 0, "haus", "Am besten Frühjahr und Herbst."],
+  ["Kellerlichtschächte und Hofabläufe reinigen", "halfyearly", 0, "haus", ""],
+  ["Silikonfugen in Bad und Küche prüfen", "halfyearly", 0, "kueche", "Schimmel, Risse, Ablösungen."],
+  ["Fenster- und Türdichtungen pflegen", "halfyearly", 0, "haus", "Reinigen und mit Silikon-/Gummipflege einreiben."],
+  ["Absperrventile betätigen", "halfyearly", 0, "heizung", "Gängig halten, damit sie im Notfall nicht klemmen."],
+  ["Heizkörper-Thermostatventile gängig machen", "halfyearly", 0, "heizung", "Vor der Heizperiode."],
+  ["Rückstauklappe prüfen", "halfyearly", 0, "heizung", "Nur falls vorhanden."],
+  ["Hecken und Sträucher schneiden", "halfyearly", 0, "garten", ""],
+  ["Terrasse und Wege reinigen", "halfyearly", 0, "garten", ""],
   // --- Jährlich ---
-  ["Rauchmelder prüfen", "yearly", 0, "Testknopf drücken, ggf. Batterie wechseln."],
-  ["Heizung entlüften", "yearly", 0, "Vor der Heizperiode, Heizkörper gluckern oder bleiben kalt."],
-  ["Heizung warten lassen", "yearly", 0, "Fachbetrieb beauftragen, Termin vor der Heizperiode."],
-  ["Schornsteinfeger / Feuerstättenschau", "yearly", 0, "Termin und Bescheid beachten."],
-  ["Dach und Fassade sichtprüfen", "yearly", 0, "Ziegel, Anschlüsse, Risse, Algen."],
-  ["Gartenwasser winterfest machen", "yearly", 0, "Außenhähne absperren und entleeren, Schläuche einlagern (Herbst)."],
-  ["Gartenwasser wieder in Betrieb nehmen", "yearly", 0, "Frühjahr."],
-  ["Warmwasserspeicher / Boiler spülen und entkalken", "yearly", 0, ""],
-  ["Feuerlöscher / Löschdecke prüfen", "yearly", 0, "Prüfplakette und Ablaufdatum."],
-  ["Erste-Hilfe-Kasten und Hausapotheke prüfen", "yearly", 0, "Haltbarkeit der Medikamente und Pflaster."],
-  ["Rollläden und Jalousien prüfen und schmieren", "yearly", 0, ""],
-  ["Garagentor / Torantrieb warten", "yearly", 0, ""],
-  ["Holzfenster, Terrasse und Gartenmöbel pflegen (ölen/streichen)", "yearly", 0, ""],
-  ["Photovoltaik / Solarthermie prüfen", "yearly", 0, "Ertrag, Verschmutzung, Wartungsvertrag. Nur falls vorhanden."],
-  ["Wärmepumpe / Klimagerät warten", "yearly", 0, "Nur falls vorhanden."],
-  ["Kamin / Ofen reinigen", "yearly", 0, "Nur falls vorhanden."],
-  ["Rasen vertikutieren und düngen", "yearly", 0, "Frühjahr oder Frühherbst."],
-  ["Bäume und Obstgehölze schneiden", "yearly", 0, ""],
-  ["Gartenwerkzeug und Rasenmäher warten", "yearly", 0, "Messer schärfen, Öl/Filter, Akku prüfen."],
-  ["Laub entfernen (Herbst)", "yearly", 0, ""],
-  ["Versicherungen und Verträge prüfen", "yearly", 0, "Gebäude, Hausrat, Strom/Gas, Internet."],
-  ["Nebenkosten und Verbrauch auswerten", "yearly", 0, "Abrechnungen mit Vorjahr vergleichen."],
-  ["Keller auf Feuchtigkeit und Schimmel prüfen", "yearly", 0, ""],
+  ["Rauchmelder prüfen", "yearly", 0, "elektro", "Testknopf drücken, ggf. Batterie wechseln."],
+  ["Heizung entlüften", "yearly", 0, "heizung", "Vor der Heizperiode, Heizkörper gluckern oder bleiben kalt."],
+  ["Heizung warten lassen", "yearly", 0, "heizung", "Fachbetrieb beauftragen, Termin vor der Heizperiode."],
+  ["Schornsteinfeger / Feuerstättenschau", "yearly", 0, "heizung", "Termin und Bescheid beachten."],
+  ["Dach und Fassade sichtprüfen", "yearly", 0, "haus", "Ziegel, Anschlüsse, Risse, Algen."],
+  ["Gartenwasser winterfest machen", "yearly", 0, "garten", "Außenhähne absperren und entleeren, Schläuche einlagern (Herbst)."],
+  ["Gartenwasser wieder in Betrieb nehmen", "yearly", 0, "garten", "Frühjahr."],
+  ["Warmwasserspeicher / Boiler spülen und entkalken", "yearly", 0, "heizung", ""],
+  ["Feuerlöscher / Löschdecke prüfen", "yearly", 0, "elektro", "Prüfplakette und Ablaufdatum."],
+  ["Erste-Hilfe-Kasten und Hausapotheke prüfen", "yearly", 0, "elektro", "Haltbarkeit der Medikamente und Pflaster."],
+  ["Rollläden und Jalousien prüfen und schmieren", "yearly", 0, "haus", ""],
+  ["Garagentor / Torantrieb warten", "yearly", 0, "haus", ""],
+  ["Holzfenster, Terrasse und Gartenmöbel pflegen (ölen/streichen)", "yearly", 0, "garten", ""],
+  ["Photovoltaik / Solarthermie prüfen", "yearly", 0, "elektro", "Ertrag, Verschmutzung, Wartungsvertrag. Nur falls vorhanden."],
+  ["Wärmepumpe / Klimagerät warten", "yearly", 0, "heizung", "Nur falls vorhanden."],
+  ["Kamin / Ofen reinigen", "yearly", 0, "heizung", "Nur falls vorhanden."],
+  ["Rasen vertikutieren und düngen", "yearly", 0, "garten", "Frühjahr oder Frühherbst."],
+  ["Bäume und Obstgehölze schneiden", "yearly", 0, "garten", ""],
+  ["Gartenwerkzeug und Rasenmäher warten", "yearly", 0, "garten", "Messer schärfen, Öl/Filter, Akku prüfen."],
+  ["Laub entfernen (Herbst)", "yearly", 0, "garten", ""],
+  ["Versicherungen und Verträge prüfen", "yearly", 0, "verwaltung", "Gebäude, Hausrat, Strom/Gas, Internet."],
+  ["Nebenkosten und Verbrauch auswerten", "yearly", 0, "verwaltung", "Abrechnungen mit Vorjahr vergleichen."],
+  ["Keller auf Feuchtigkeit und Schimmel prüfen", "yearly", 0, "haus", ""],
   // --- Mehrjährig ---
-  ["Elektroanlage prüfen lassen (E-Check)", "custom", 1460, "Alle 4 Jahre durch Elektrofachbetrieb."],
-  ["Feuerlöscher warten lassen", "custom", 730, "Alle 2 Jahre."],
-  ["Trinkwasser auf Legionellen/Blei prüfen", "custom", 1095, "Nur bei Verdacht oder alten Leitungen; Intervall nach Bedarf."],
-  ["Abwasserleitungen: Dichtheits-/Kamerainspektion", "custom", 3650, "Alle 10 Jahre, je nach Gemeinde."],
-  ["Fassade streichen / Außenanstrich erneuern", "custom", 3650, "Alle 8–10 Jahre, nach Zustand."]
+  ["Elektroanlage prüfen lassen (E-Check)", "custom", 1460, "elektro", "Alle 4 Jahre durch Elektrofachbetrieb."],
+  ["Feuerlöscher warten lassen", "custom", 730, "elektro", "Alle 2 Jahre."],
+  ["Trinkwasser auf Legionellen/Blei prüfen", "custom", 1095, "heizung", "Nur bei Verdacht oder alten Leitungen; Intervall nach Bedarf."],
+  ["Abwasserleitungen: Dichtheits-/Kamerainspektion", "custom", 3650, "haus", "Alle 10 Jahre, je nach Gemeinde."],
+  ["Fassade streichen / Außenanstrich erneuern", "custom", 3650, "haus", "Alle 8–10 Jahre, nach Zustand."]
 ];
 
 var TPL_CLEAN = [
@@ -357,6 +406,8 @@ function taskStatus(t) {
   return { color: "green", due: due, sort: d, label: "In " + d + " Tagen fällig" };
 }
 
+function findTask(id) { return state.tasks.filter(function (x) { return x.id === id; })[0]; }
+
 /* ==========================================================
    TEIL 4: Putzplan – Logik
    ========================================================== */
@@ -377,12 +428,24 @@ function cleaningDueOn(c, monday, i) {
 function cleaningText(c) {
   return c.rhythm === "daily" ? "Täglich" : RHYTHM_LABEL[c.rhythm] + ", " + WEEKDAYS[c.weekday];
 }
+// Wie viele Putz-Aufgaben stehen heute noch offen?
+function cleaningOpenToday() {
+  var monday = mondayOf(todayDate()), i = (todayDate().getDay() + 6) % 7, n = 0;
+  state.cleaning.forEach(function (c) {
+    if (cleaningDueOn(c, monday, i) && state.checks.done[c.id + "_" + i] !== true) n++;
+  });
+  return n;
+}
 
 /* ==========================================================
    TEIL 5: Anzeige (alles wird per JavaScript gezeichnet)
    ========================================================== */
 var tab = "tasks";
-var app = document.getElementById("app");
+var searchText = "";    // Suchfeld Hausaufgaben
+var catFilter = "";     // Kategorie-Filter
+var weekOffset = 0;     // Putzplan: 0 = laufende Woche, -1 = letzte, +1 = nächste ...
+var view = document.getElementById("view");
+var bannerEl = document.getElementById("banner");
 
 // Text sicher in HTML einsetzen (verhindert, dass Eingaben als Code laufen)
 function esc(s) {
@@ -395,68 +458,126 @@ function render() {
   document.querySelectorAll("nav button").forEach(function (b) {
     b.classList.toggle("active", b.dataset.tab === tab);
   });
+  renderBanner();
   if (tab === "tasks") renderTasks();
   else if (tab === "clean") renderClean();
   else renderBackup();
 }
 
-/* ---- Hausaufgaben-Ansicht ---- */
+/* ---- Hinweis-Banner oben: Übersicht + Sicherungs-Erinnerung ---- */
+function backupAgeDays() {
+  var ref = state.meta.lastExport || state.meta.created;
+  return diffDays(todayDate(), fromISO(ref));
+}
+function renderBanner() {
+  var over = 0, soon = 0;
+  state.tasks.forEach(function (t) {
+    var c = taskStatus(t).color;
+    if (c === "red") over++; else if (c === "yellow") soon++;
+  });
+  var parts = [];
+  if (over) parts.push("🔴 " + over + " überfällig");
+  if (soon) parts.push("🟡 " + soon + " bald fällig");
+  var open = cleaningOpenToday();
+  if (open) parts.push("🧹 heute " + open + " offen");
+  var cls = over ? "red" : soon ? "yellow" : "green";
+  var h = '<div class="banner ' + cls + '" data-act="goto-' + (over || soon || !open ? "tasks" : "clean") + '">' +
+    (parts.length ? parts.join(" · ") : "✓ Alles im grünen Bereich") + "</div>";
+  // Sicherung: nie gesichert (nach 7 Tagen) oder länger als 30 Tage her
+  var age = backupAgeDays();
+  if (tab !== "backup" && ((!state.meta.lastExport && age >= 7) || (state.meta.lastExport && age >= 30))) {
+    h += '<div class="banner warn">💾 ' + (state.meta.lastExport ? "Letzte Sicherung vor " + age + " Tagen." : "Du hast noch nie gesichert.") +
+      '<br><button class="primary" data-act="export">Jetzt sichern</button></div>';
+  }
+  bannerEl.innerHTML = h;
+}
+
+/* ---- Hausaufgaben-Ansicht (mit Suche und Kategorie-Filter) ---- */
 function taskCard(t, st) {
   var h = '<div class="card ' + st.color + '"><div class="title">' + esc(t.name) + "</div>";
-  h += '<div class="meta">' + esc(intervalText(t)) + " · zuletzt: " + (t.last ? fmtDE(fromISO(t.last)) : "noch nie") + "</div>";
+  h += '<div class="meta">' + esc(intervalText(t)) + (t.cat ? " · " + esc(CATS[t.cat]) : "") +
+    " · zuletzt: " + (t.last ? fmtDE(fromISO(t.last)) : "noch nie") + "</div>";
   if (st.due) h += '<div class="meta">Nächste Fälligkeit: ' + fmtDE(st.due) + "</div>";
   h += '<span class="badge ' + st.color + '">' + esc(st.label) + "</span>";
   if (t.note) h += '<div class="note">' + esc(t.note) + "</div>";
+  if (t.history.length) {
+    h += '<details class="hist"><summary>Verlauf (' + t.history.length + ")</summary>" +
+      t.history.slice().reverse().map(function (d) { return fmtDE(fromISO(d)); }).join(", ") + "</details>";
+  }
   h += '<div class="row">';
-  if (!(t.interval === "once" && t.last)) h += '<button class="primary grow" data-act="done" data-id="' + t.id + '">✓ Erledigt</button>';
+  if (!(t.interval === "once" && t.last)) {
+    h += '<button class="primary grow" data-act="done" data-id="' + t.id + '">✓ Erledigt</button>' +
+         '<button class="grow" data-act="done-date" data-id="' + t.id + '">📅 Anderes Datum</button>';
+  }
   h += '<button class="grow" data-act="edit-task" data-id="' + t.id + '">Bearbeiten</button></div></div>';
   return h;
 }
 
-function renderTasks() {
-  var items = state.tasks.map(function (t) { return { t: t, st: taskStatus(t) }; });
+// Liste (gefiltert und nach Ampel gruppiert) als HTML
+function taskListHtml() {
+  var q = searchText.trim().toLowerCase();
+  var items = state.tasks.filter(function (t) {
+    if (catFilter && t.cat !== catFilter) return false;
+    return !q || t.name.toLowerCase().indexOf(q) >= 0 || t.note.toLowerCase().indexOf(q) >= 0;
+  }).map(function (t) { return { t: t, st: taskStatus(t) }; });
   items.sort(function (a, b) { return a.st.sort - b.st.sort; });
   var groups = [
     { color: "red", title: "Überfällig" },
     { color: "yellow", title: "Bald fällig (14 Tage)" },
     { color: "green", title: "In Ordnung / erledigt" }
   ];
-  var h = "<h1>Hausaufgaben</h1>";
-  h += '<button class="primary big-add" data-act="new-task">＋ Neue Aufgabe</button>';
-  if (!items.length) h += '<div class="empty">Noch keine Aufgaben. Lege oben die erste an.</div>';
+  var h = "";
+  if (!state.tasks.length) h += '<div class="empty">Noch keine Aufgaben. Lege oben die erste an.</div>';
+  else if (!items.length) h += '<div class="empty">Keine Treffer.</div>';
   groups.forEach(function (g) {
     var list = items.filter(function (x) { return x.st.color === g.color; });
     if (!list.length) return;
     h += "<h2>" + g.title + " (" + list.length + ")</h2>";
     list.forEach(function (x) { h += taskCard(x.t, x.st); });
   });
-  h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-tasks">Typische Eigenheim-Aufgaben hinzufügen</button>';
-  app.innerHTML = h;
+  return h;
 }
 
-/* ---- Putzplan-Ansicht (laufende Woche) ---- */
+function renderTasks() {
+  var h = "<h1>Hausaufgaben</h1>";
+  h += '<button class="primary big-add" data-act="new-task">＋ Neue Aufgabe</button>';
+  h += '<div class="filters"><input type="search" id="q" placeholder="Suchen …" value="' + esc(searchText) + '">' +
+    '<select id="catf"><option value="">Alle Kategorien</option>' + opts(CATS, catFilter) + "</select></div>";
+  h += '<div id="taskList">' + taskListHtml() + "</div>";
+  h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-tasks">Typische Eigenheim-Aufgaben hinzufügen</button>';
+  view.innerHTML = h;
+}
+
+/* ---- Putzplan-Ansicht (Woche mit Vor-/Zurück-Navigation) ---- */
 function renderClean() {
   resetWeekIfNeeded();
-  var monday = mondayOf(todayDate());
+  var monday = addDays(mondayOf(todayDate()), weekOffset * 7);
+  var current = weekOffset === 0;
   var todayIdx = (todayDate().getDay() + 6) % 7;
   var total = 0, done = 0, days = "";
   for (var i = 0; i < 7; i++) {
     var list = state.cleaning.filter(function (c) { return cleaningDueOn(c, monday, i); });
     if (!list.length) continue;
-    var date = addDays(monday, i);
-    days += '<div class="day' + (i === todayIdx ? " today" : "") + '"><h3>' + WEEKDAYS[i] + ", " +
-      pad(date.getDate()) + "." + pad(date.getMonth() + 1) + "." + (i === todayIdx ? " (heute)" : "") + "</h3>";
+    var date = addDays(monday, i), isToday = current && i === todayIdx;
+    days += '<div class="day' + (isToday ? " today" : "") + '"><h3>' + WEEKDAYS[i] + ", " +
+      pad(date.getDate()) + "." + pad(date.getMonth() + 1) + "." + (isToday ? " (heute)" : "") + "</h3>";
     list.forEach(function (c) {
-      var key = c.id + "_" + i, ok = state.checks.done[key] === true;
+      var key = c.id + "_" + i, ok = current && state.checks.done[key] === true;
       total++; if (ok) done++;
-      days += '<label class="check' + (ok ? " done" : "") + '" style="margin:0 0 6px;font-weight:400;font-size:17px">' +
-        '<input type="checkbox" data-act="tick" data-key="' + key + '"' + (ok ? " checked" : "") + "><span>" + esc(c.name) + "</span></label>";
+      days += '<label class="check' + (ok ? " done" : "") + (current ? "" : " locked") + '">' +
+        '<input type="checkbox" data-act="tick" data-key="' + key + '"' + (ok ? " checked" : "") + (current ? "" : " disabled") +
+        "><span>" + esc(c.name) + "</span></label>";
     });
     days += "</div>";
   }
   var h = "<h1>Putzplan</h1>";
-  h += '<div class="progress">Woche ab ' + fmtDE(monday) + (total ? " · " + done + " von " + total + " erledigt" : "") + "</div>";
-  if (!total) h += '<div class="empty">' + (state.cleaning.length ? "Diese Woche steht nichts an." : "Noch keine Putz-Aufgaben angelegt.") + "</div>";
+  h += '<div class="weeknav"><button data-act="week-prev">‹ Zurück</button>' +
+    '<button data-act="week-now"' + (current ? " disabled" : "") + ">Diese Woche</button>" +
+    '<button data-act="week-next">Weiter ›</button></div>';
+  h += '<div class="progress">Woche ab ' + fmtDE(monday) + (current ? "" : " · nur Ansicht") +
+    (total ? (current ? " · " + done + " von " + total + " erledigt" : " · " + total + " Aufgaben") : "") + "</div>";
+  if (!current) h += '<div class="hint" style="margin-bottom:6px">Abhaken geht nur in der laufenden Woche.</div>';
+  if (!total) h += '<div class="empty">' + (state.cleaning.length ? "In dieser Woche steht nichts an." : "Noch keine Putz-Aufgaben angelegt.") + "</div>";
   h += days;
   h += "<h2>Alle Putz-Aufgaben</h2>";
   h += '<button class="primary big-add" data-act="new-clean">＋ Neue Putz-Aufgabe</button>';
@@ -465,14 +586,16 @@ function renderClean() {
       '</div><div class="row"><button class="grow" data-act="edit-clean" data-id="' + c.id + '">Bearbeiten</button></div></div>';
   });
   h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-clean">Typische Putz-Aufgaben hinzufügen</button>';
-  app.innerHTML = h;
+  view.innerHTML = h;
 }
 
 /* ---- Sicherung-Ansicht ---- */
 function renderBackup() {
-  app.innerHTML = "<h1>Sicherung</h1>" +
+  var last = state.meta.lastExport ? fmtDE(fromISO(state.meta.lastExport)) : "noch nie";
+  view.innerHTML = "<h1>Sicherung</h1>" +
     '<div class="card green"><div class="title">Daten sichern</div>' +
     '<div class="meta">Alle Daten liegen nur in diesem Browser auf deinem iPhone. Sichere sie regelmäßig als Datei – sonst sind sie weg, wenn du die Safari-Daten löschst.</div>' +
+    '<div class="meta">Letzte Sicherung: ' + last + "</div>" +
     '<div class="row"><button class="primary grow" data-act="export">Exportieren</button></div></div>' +
     '<div class="card yellow"><div class="title">Daten wiederherstellen</div>' +
     '<div class="meta">Liest eine zuvor exportierte Datei ein. Die aktuellen Daten werden dabei ersetzt.</div>' +
@@ -481,10 +604,11 @@ function renderBackup() {
 }
 
 /* ==========================================================
-   TEIL 6: Bearbeiten-Fenster (Formulare)
+   TEIL 6: Bearbeiten-Fenster (Formulare) und Rückgängig-Hinweis
    ========================================================== */
 var sheet = document.getElementById("sheet");
 var panel = document.getElementById("panel");
+var toastEl = document.getElementById("toast");
 
 function openSheet(html) { panel.innerHTML = html; sheet.classList.add("open"); }
 function closeSheet() { sheet.classList.remove("open"); panel.innerHTML = ""; }
@@ -494,12 +618,55 @@ function opts(map, sel) {
   }).join("");
 }
 
+// Kleiner Hinweis unten; mit "Rückgängig" für die letzte Erledigt-Aktion
+var toastTimer = null, undoInfo = null;
+function showToast(msg, withUndo) {
+  toastEl.innerHTML = "<span>" + esc(msg) + "</span>" + (withUndo ? '<button data-act="undo">Rückgängig</button>' : "");
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 8000);
+}
+function hideToast() { toastEl.classList.remove("show"); undoInfo = null; }
+
+// Aufgabe als erledigt eintragen (Datum = heute oder gewähltes Datum), mit Verlauf
+function markDone(id, iso) {
+  var t = findTask(id);
+  if (!t) return;
+  undoInfo = { id: id, last: t.last, history: t.history.slice() };
+  t.last = iso;
+  if (t.history.indexOf(iso) < 0) t.history.push(iso);
+  t.history.sort(); t.history = t.history.slice(-20);
+  save(); render();
+  showToast("„" + t.name + "“ erledigt (" + fmtDE(fromISO(iso)) + ")", true);
+}
+function undoDone() {
+  if (!undoInfo) return;
+  var t = findTask(undoInfo.id);
+  if (t) { t.last = undoInfo.last; t.history = undoInfo.history; save(); render(); }
+  hideToast();
+}
+
+function doneDateForm(id) {
+  var t = findTask(id);
+  if (!t) return;
+  var today = toISO(todayDate());
+  openSheet(
+    "<h2>Erledigt am …</h2><div class=\"hint\">" + esc(t.name) + "</div>" +
+    '<label for="f-date">Datum</label><input type="date" id="f-date" value="' + today + '" max="' + today + '">' +
+    '<div class="error" id="f-err"></div>' +
+    '<div class="row"><button class="grow" data-act="close">Abbrechen</button>' +
+    '<button class="primary grow" data-act="save-done-date" data-id="' + id + '">Eintragen</button></div>'
+  );
+}
+
 function taskForm(id) {
-  var t = state.tasks.filter(function (x) { return x.id === id; })[0] ||
-    { id: "", name: "", interval: "yearly", days: 30, last: "", note: "" };
+  var t = findTask(id) || { id: "", name: "", interval: "yearly", days: 30, cat: "", last: "", note: "" };
+  var catMap = { "": "– keine –" };
+  Object.keys(CATS).forEach(function (k) { catMap[k] = CATS[k]; });
   openSheet(
     "<h2>" + (id ? "Aufgabe bearbeiten" : "Neue Aufgabe") + "</h2>" +
     '<label for="f-name">Name</label><input type="text" id="f-name" maxlength="120" value="' + esc(t.name) + '">' +
+    '<label for="f-cat">Kategorie</label><select id="f-cat">' + opts(catMap, t.cat) + "</select>" +
     '<label for="f-int">Intervall</label><select id="f-int">' + opts(INTERVAL_LABEL, t.interval) + "</select>" +
     '<div id="f-days-wrap"><label for="f-days">Alle wie viele Tage?</label><input type="number" id="f-days" min="1" max="3650" inputmode="numeric" value="' + t.days + '"></div>' +
     '<label for="f-last">Zuletzt erledigt am</label><input type="date" id="f-last" value="' + t.last + '">' +
@@ -524,12 +691,18 @@ function saveTask(id) {
   if (!name) { err.textContent = "Bitte einen Namen eingeben."; return; }
   if (interval === "custom" && !(days >= 1 && days <= 3650)) { err.textContent = "Bitte eine Zahl von 1 bis 3650 Tagen eingeben."; return; }
   if (last && !validISO(last)) { err.textContent = "Das Datum ist ungültig."; return; }
-  var data = { name: name, interval: interval, days: days >= 1 ? days : 30, last: last, note: document.getElementById("f-note").value.trim() };
+  var data = { name: name, interval: interval, days: days >= 1 ? days : 30, cat: document.getElementById("f-cat").value,
+    last: last, note: document.getElementById("f-note").value.trim() };
   if (id) {
-    var t = state.tasks.filter(function (x) { return x.id === id; })[0];
-    if (t) Object.keys(data).forEach(function (k) { t[k] = data[k]; });
+    var t = findTask(id);
+    if (t) {
+      // Neues "zuletzt erledigt"-Datum auch im Verlauf festhalten
+      if (last && last !== t.last && t.history.indexOf(last) < 0) { t.history.push(last); t.history.sort(); t.history = t.history.slice(-20); }
+      Object.keys(data).forEach(function (k) { t[k] = data[k]; });
+    }
   } else {
     data.id = newId();
+    data.history = last ? [last] : [];
     state.tasks.push(data);
   }
   save(); closeSheet(); render();
@@ -584,13 +757,23 @@ function hasName(list, name) {
   return list.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); });
 }
 function addTemplateTasks() {
+  // Bereits vorhandene Aufgaben ohne Kategorie bekommen still die Kategorie der Vorlage
+  var filled = false;
+  TPL_TASKS.forEach(function (tp) {
+    state.tasks.forEach(function (t) {
+      if (!t.cat && t.name.toLowerCase() === tp[0].toLowerCase()) { t.cat = tp[3]; filled = true; }
+    });
+  });
   var neu = TPL_TASKS.filter(function (t) { return !hasName(state.tasks, t[0]); });
-  if (!neu.length) { alert("Alle Vorlagen sind schon vorhanden."); return; }
+  if (!neu.length) {
+    if (filled) { save(); render(); }
+    alert("Alle Vorlagen sind schon vorhanden."); return;
+  }
   if (!confirm(neu.length + " typische Eigenheim-Aufgaben hinzufügen?\n\n„Zuletzt erledigt“ wird auf heute gesetzt, " +
-    "damit nichts sofort rot ist. Passe das Datum bei Bedarf pro Aufgabe an.")) return;
+    "damit nichts sofort rot ist. Passe das Datum bei Bedarf pro Aufgabe an.")) { if (filled) { save(); render(); } return; }
   var today = toISO(todayDate());
   neu.forEach(function (t) {
-    state.tasks.push({ id: newId(), name: t[0], interval: t[1], days: t[2] || 30, last: today, note: t[3] });
+    state.tasks.push({ id: newId(), name: t[0], interval: t[1], days: t[2] || 30, cat: t[3], last: today, history: [], note: t[4] });
   });
   save(); render();
 }
@@ -616,6 +799,8 @@ function exportData() {
   a.download = "haus-organisation-" + toISO(todayDate()) + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  state.meta.lastExport = toISO(todayDate());   // merken, damit die Erinnerung verschwindet
+  save(); render();
 }
 
 function importData(file) {
@@ -631,6 +816,7 @@ function importData(file) {
     // Bestätigung, bevor etwas überschrieben wird
     if (!confirm("Aktuelle Daten ersetzen?\n\nDie Datei enthält " + neu.tasks.length + " Hausaufgaben und " +
       neu.cleaning.length + " Putz-Aufgaben. Deine jetzigen Daten gehen dabei verloren.")) return;
+    neu.meta.lastExport = toISO(todayDate());   // die Daten stammen ja aus einer Sicherungsdatei
     state = neu; resetWeekIfNeeded(); save(); render();
     alert("Import abgeschlossen.");
   };
@@ -647,7 +833,7 @@ document.addEventListener("click", function (e) {
   if (tabBtn) { tab = tabBtn.dataset.tab; render(); window.scrollTo(0, 0); return; }
   if (e.target === sheet) { closeSheet(); return; }   // Klick neben das Fenster schließt es
   var el = e.target.closest("[data-act]");
-  if (!el) return;
+  if (!el || el.disabled) return;
   var act = el.dataset.act, id = el.dataset.id;
   if (act === "new-task") taskForm("");
   else if (act === "edit-task") taskForm(id);
@@ -658,10 +844,15 @@ document.addEventListener("click", function (e) {
       save(); closeSheet(); render();
     }
   }
-  else if (act === "done") {   // Erledigt: letztes Datum = heute, Fälligkeit wird neu berechnet
-    var t = state.tasks.filter(function (x) { return x.id === id; })[0];
-    if (t) { t.last = toISO(todayDate()); save(); render(); }
+  else if (act === "done") markDone(id, toISO(todayDate()));   // Erledigt: letztes Datum = heute
+  else if (act === "done-date") doneDateForm(id);
+  else if (act === "save-done-date") {
+    var d = document.getElementById("f-date").value;
+    if (!validISO(d)) { document.getElementById("f-err").textContent = "Bitte ein gültiges Datum wählen."; return; }
+    if (d > toISO(todayDate())) { document.getElementById("f-err").textContent = "Das Datum darf nicht in der Zukunft liegen."; return; }
+    closeSheet(); markDone(id, d);
   }
+  else if (act === "undo") undoDone();
   else if (act === "new-clean") cleanForm("");
   else if (act === "edit-clean") cleanForm(id);
   else if (act === "save-clean") saveClean(id);
@@ -671,6 +862,11 @@ document.addEventListener("click", function (e) {
       save(); closeSheet(); render();
     }
   }
+  else if (act === "week-prev") { weekOffset--; render(); }
+  else if (act === "week-next") { weekOffset++; render(); }
+  else if (act === "week-now") { weekOffset = 0; render(); }
+  else if (act === "goto-tasks") { tab = "tasks"; render(); window.scrollTo(0, 0); }
+  else if (act === "goto-clean") { tab = "clean"; render(); window.scrollTo(0, 0); }
   else if (act === "tpl-tasks") addTemplateTasks();
   else if (act === "tpl-clean") addTemplateClean();
   else if (act === "close") closeSheet();
@@ -678,13 +874,23 @@ document.addEventListener("click", function (e) {
   else if (act === "import") { document.getElementById("importFile").value = ""; document.getElementById("importFile").click(); }
 });
 
-// Häkchen im Putzplan
+// Eingaben: Häkchen im Putzplan, Kategorie-Filter
 document.addEventListener("change", function (e) {
   var el = e.target;
   if (el.dataset && el.dataset.act === "tick") {
     resetWeekIfNeeded();
     if (el.checked) state.checks.done[el.dataset.key] = true; else delete state.checks.done[el.dataset.key];
     save(); render();
+  } else if (el.id === "catf") {
+    catFilter = el.value;
+    document.getElementById("taskList").innerHTML = taskListHtml();
+  }
+});
+// Suchfeld: nur die Liste neu zeichnen (sonst verliert das Feld den Fokus)
+document.addEventListener("input", function (e) {
+  if (e.target.id === "q") {
+    searchText = e.target.value;
+    document.getElementById("taskList").innerHTML = taskListHtml();
   }
 });
 document.getElementById("importFile").addEventListener("change", function (e) { importData(e.target.files[0]); });
@@ -695,10 +901,18 @@ document.addEventListener("visibilitychange", function () {
 });
 
 /* ==========================================================
-   TEIL 9: Start
+   TEIL 9: Start (und Offline-Modus per Service Worker)
    ========================================================== */
 load();
 render();
+
+// Der Service Worker (sw.js) legt die App-Dateien im Speicher ab,
+// damit sie auch ohne Internet startet. Geht nur über https (z. B. GitHub Pages).
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* ohne Offline-Modus weiterarbeiten */ });
+  });
+}
 </script>
 </body>
 </html>
