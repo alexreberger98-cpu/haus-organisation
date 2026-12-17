@@ -121,6 +121,8 @@ textarea { min-height: 80px; }
 .filters input { flex: 1.3; }
 .filters select { flex: 1; }
 details.hist { margin-top: 8px; font-size: 15px; color: var(--muted); }
+.hrow { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.hrow button { min-height: 44px; }
 details.hist summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 
 /* ===== 5. Putzplan: Wochen-Navigation, Tage mit Häkchen ===== */
@@ -445,6 +447,8 @@ function nextDue(t) {
 
 // Ampel: red = überfällig, yellow = in höchstens 14 Tagen, green = ok
 function taskStatus(t) {
+  // Noch nie erledigt: gilt als überfällig (rot), egal welches Intervall
+  if (!t.last) return { color: "red", due: todayDate(), never: true, sort: -99999, label: "Noch nie erledigt" };
   var due = nextDue(t);
   if (!due) return { color: "green", due: null, label: "Erledigt", sort: 99999 };
   var d = diffDays(due, todayDate());
@@ -548,9 +552,27 @@ var MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "O
 // Kleine Abreißkalender-Kachel: Monat oben, Fälligkeitstag groß, Farbe = Ampel
 function dateTile(st) {
   if (!st.due) return '<div class="tile ok" aria-hidden="true"><i>fertig</i><b>✓</b></div>';
+  if (st.never) return '<div class="tile red" aria-hidden="true"><i>neu</i><b>!</b></div>';
   var yr = st.due.getFullYear(), cur = todayDate().getFullYear();
   var m = MONTHS[st.due.getMonth()] + (yr !== cur ? " " + String(yr).slice(2) : "");
   return '<div class="tile ' + st.color + '" aria-hidden="true"><i>' + m + "</i><b>" + st.due.getDate() + "</b></div>";
+}
+// Alle bekannten Erledigt-Termine (Verlauf plus letztes Datum, falls dort nicht enthalten)
+function histEntries(t) {
+  var l = t.history.slice();
+  if (t.last && l.indexOf(t.last) < 0) l.push(t.last);
+  return l.sort();
+}
+var histOpen = "";   // Aufgabe, deren Verlauf gerade aufgeklappt ist
+// Einen versehentlichen Erledigt-Termin entfernen; "zuletzt" springt auf den vorherigen Termin
+function deleteHistory(id, iso) {
+  var t = findTask(id);
+  if (!t) return;
+  if (!confirm("Erledigt-Eintrag vom " + fmtDE(fromISO(iso)) + " löschen?")) return;
+  t.history = t.history.filter(function (d) { return d !== iso; });
+  if (t.last === iso) { t.last = ""; var rest = histEntries(t); t.last = rest.length ? rest[rest.length - 1] : ""; }
+  histOpen = id;
+  save(); render();
 }
 function taskCard(t, st) {
   var h = '<div class="task ' + st.color + '">' + dateTile(st) + '<div class="body"><div class="title">' + esc(t.name) + "</div>";
@@ -558,9 +580,14 @@ function taskCard(t, st) {
     " · zuletzt: " + (t.last ? fmtDE(fromISO(t.last)) : "noch nie") + "</div>";
   h += '<span class="badge ' + st.color + '">' + esc(st.label) + "</span>";
   if (t.note) h += '<div class="note">' + esc(t.note) + "</div>";
-  if (t.history.length) {
-    h += '<details class="hist"><summary>Verlauf (' + t.history.length + ")</summary>" +
-      t.history.slice().reverse().map(function (d) { return fmtDE(fromISO(d)); }).join(", ") + "</details>";
+  var hist = histEntries(t);
+  if (hist.length) {
+    h += '<details class="hist" data-id="' + t.id + '"' + (histOpen === t.id ? " open" : "") + "><summary>Verlauf (" + hist.length + ")</summary>";
+    hist.slice().reverse().forEach(function (d) {
+      h += '<div class="hrow"><span>' + fmtDE(fromISO(d)) + '</span><button class="quiet danger" data-act="del-hist" data-id="' + t.id +
+        '" data-date="' + d + '" aria-label="Eintrag vom ' + fmtDE(fromISO(d)) + ' löschen">Löschen</button></div>';
+    });
+    h += "</details>";
   }
   h += '<div class="row">';
   if (!(t.interval === "once" && t.last)) {
@@ -604,6 +631,8 @@ function renderTasks() {
     '<select id="catf"><option value="">Alle Kategorien</option>' + opts(CATS, catFilter) + "</select></div>";
   h += '<div id="taskList">' + taskListHtml() + "</div>";
   h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-tasks">Typische Eigenheim-Aufgaben hinzufügen</button>';
+  h += '<h2>Zurücksetzen</h2><button class="big-add danger" data-act="reset-tasks">Alle Aufgaben auf „noch nie erledigt“ zurücksetzen</button>' +
+    '<div class="hint">Die Aufgaben bleiben erhalten, nur Erledigt-Termine und Verlauf werden gelöscht.</div>';
   view.innerHTML = h;
 }
 
@@ -648,6 +677,8 @@ function renderClean() {
   });
   h += "</div>";
   h += '<h2>Vorlagen</h2><button class="big-add" data-act="tpl-clean">Typische Putz-Aufgaben hinzufügen</button>';
+  h += '<h2>Zurücksetzen</h2><button class="big-add danger" data-act="reset-clean">Häkchen dieser Woche zurücksetzen</button>' +
+    '<div class="hint">Die Putz-Aufgaben bleiben erhalten, nur die Häkchen der laufenden Woche werden entfernt.</div>';
   view.innerHTML = h;
 }
 
@@ -842,7 +873,7 @@ function taskForm(id) {
     '<label for="f-int">Intervall</label><select id="f-int">' + opts(INTERVAL_LABEL, t.interval) + "</select>" +
     '<div id="f-days-wrap"><label for="f-days">Alle wie viele Tage?</label><input type="number" id="f-days" min="1" max="3650" inputmode="numeric" value="' + t.days + '"></div>' +
     '<label for="f-last">Zuletzt erledigt am</label><input type="date" id="f-last" value="' + t.last + '">' +
-    '<div class="hint">Leer lassen = noch nie erledigt (gilt dann als sofort fällig).</div>' +
+    '<div class="hint">Leer lassen = noch nie erledigt (gilt dann als überfällig).</div>' +
     '<label for="f-note">Notiz (optional)</label><textarea id="f-note" maxlength="1000">' + esc(t.note) + "</textarea>" +
     '<div class="error" id="f-err"></div>' +
     '<div class="row"><button class="grow" data-act="close">Abbrechen</button>' +
@@ -941,11 +972,10 @@ function addTemplateTasks() {
     if (filled) { save(); render(); }
     alert("Alle Vorlagen sind schon vorhanden."); return;
   }
-  if (!confirm(neu.length + " typische Eigenheim-Aufgaben hinzufügen?\n\n„Zuletzt erledigt“ wird auf heute gesetzt, " +
-    "damit nichts sofort rot ist. Passe das Datum bei Bedarf pro Aufgabe an.")) { if (filled) { save(); render(); } return; }
-  var today = toISO(todayDate());
+  if (!confirm(neu.length + " typische Eigenheim-Aufgaben hinzufügen?\n\nSie gelten zunächst als „noch nie erledigt“ (rot). " +
+    "Tippe bei jeder Aufgabe auf „Erledigt“ oder „Anderes Datum“, sobald du sie zuletzt gemacht hast.")) { if (filled) { save(); render(); } return; }
   neu.forEach(function (t) {
-    state.tasks.push({ id: newId(), name: t[0], interval: t[1], days: t[2] || 30, cat: t[3], last: today, history: [], note: t[4] });
+    state.tasks.push({ id: newId(), name: t[0], interval: t[1], days: t[2] || 30, cat: t[3], last: "", history: [], note: t[4] });
   });
   save(); render();
 }
@@ -1025,6 +1055,16 @@ document.addEventListener("click", function (e) {
     closeSheet(); markDone(id, d);
   }
   else if (act === "undo") undoDone();
+  else if (act === "reset-tasks") {
+    if (confirm("Alle " + state.tasks.length + " Hausaufgaben auf „noch nie erledigt“ zurücksetzen?\n\nErledigt-Termine und Verlauf werden gelöscht. Das lässt sich nicht rückgängig machen (außer über eine Sicherung).")) {
+      state.tasks.forEach(function (t) { t.last = ""; t.history = []; });
+      save(); render();
+    }
+  }
+  else if (act === "reset-clean") {
+    if (confirm("Alle Häkchen der laufenden Woche entfernen?")) { state.checks.done = {}; save(); render(); }
+  }
+  else if (act === "del-hist") deleteHistory(id, el.dataset.date);
   else if (act === "new-clean") cleanForm("");
   else if (act === "edit-clean") cleanForm(id);
   else if (act === "save-clean") saveClean(id);
@@ -1063,6 +1103,9 @@ document.addEventListener("change", function (e) {
   }
 });
 // Suchfeld: nur die Liste neu zeichnen (sonst verliert das Feld den Fokus)
+document.addEventListener("toggle", function (e) {
+  if (e.target.classList && e.target.classList.contains("hist")) histOpen = e.target.open ? e.target.dataset.id : (histOpen === e.target.dataset.id ? "" : histOpen);
+}, true);
 document.addEventListener("input", function (e) {
   if (e.target.id === "q") {
     searchText = e.target.value;
